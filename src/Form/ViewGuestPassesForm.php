@@ -269,7 +269,7 @@ class ViewGuestPassesForm extends FormBase
             try {
                 $guestPass = $this->guestPassStorage->load($id);
                 if ($guestPass) {
-                    $guestPass->delete();
+                    $this->approveGuestPass->execute($guestPass);
                     $this->messenger()->addStatus($this->t('Guest Pass successfully approved.'));
                 }
             } catch (Exception $e) {
