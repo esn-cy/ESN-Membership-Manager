@@ -184,7 +184,9 @@ class ViewGuestPassesFormTest extends MembershipManagerTestCase
         $formState->setTriggeringElement(['#name' => 'approve_10']);
 
         $guestPass = $this->createMock(GuestPass::class);
-        $guestPass->expects($this->once())->method('delete');
+        $this->approveGuestPass->expects($this->once())
+            ->method('execute')
+            ->with($guestPass);
 
         $this->guestPassStorage->expects($this->once())
             ->method('load')
