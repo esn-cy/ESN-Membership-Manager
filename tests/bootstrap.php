@@ -29,9 +29,18 @@ if (is_dir($coreModulesDir)) {
     }
 }
 
-// Ensure PHPUnit compatibility trait is available for UnitTestCase in PHPUnit 9.
+// Ensure PHPUnit compatibility trait is available for UnitTestCase across PHPUnit versions.
 if (!trait_exists('Drupal\Tests\PhpUnitCompatibilityTrait', false)) {
-    class_alias('Drupal\TestTools\PhpUnitCompatibility\PhpUnit11\TestCompatibilityTrait', 'Drupal\Tests\PhpUnitCompatibilityTrait');
+    foreach ([
+                 'Drupal\TestTools\PhpUnitCompatibility\PhpUnit11\TestCompatibilityTrait',
+                 'Drupal\TestTools\PhpUnitCompatibility\PhpUnit10\TestCompatibilityTrait',
+                 'Drupal\TestTools\PhpUnitCompatibility\PhpUnit9\TestCompatibilityTrait',
+             ] as $compatibilityTrait) {
+        if (trait_exists($compatibilityTrait)) {
+            class_alias($compatibilityTrait, 'Drupal\Tests\PhpUnitCompatibilityTrait');
+            break;
+        }
+    }
 }
 
 // Load test function overrides.

@@ -14,6 +14,7 @@ use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\Transaction;
+use Drupal\Core\Database\Transaction\TransactionManagerInterface;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
@@ -212,8 +213,10 @@ abstract class MembershipManagerTestCase extends TestCase
     protected function createTransactionMock(): Transaction&MockObject
     {
         $connection = $this->createMock(Connection::class);
+        $connection->method('transactionManager')
+            ->willReturn($this->createMock(TransactionManagerInterface::class));
         return $this->getMockBuilder(Transaction::class)
-            ->setConstructorArgs([$connection, '', ''])
+            ->setConstructorArgs([$connection, 'test', 'test'])
             ->getMock();
     }
 }

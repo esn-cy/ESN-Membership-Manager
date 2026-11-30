@@ -19,18 +19,23 @@ jobs:
           - drupal-version: "10"
             drupal-constraint: "^10.3"
             php-version: "8.3"
+            phpunit-config: "phpunit.d10.xml"
           - drupal-version: "10"
             drupal-constraint: "^10.3"
             php-version: "8.4"
+            phpunit-config: "phpunit.d10.xml"
           - drupal-version: "11"
             drupal-constraint: "^11"
             php-version: "8.3"
+            phpunit-config: "phpunit.xml"
           - drupal-version: "11"
             drupal-constraint: "^11"
             php-version: "8.4"
+            phpunit-config: "phpunit.xml"
           - drupal-version: "11"
             drupal-constraint: "^11"
             php-version: "8.5"
+            phpunit-config: "phpunit.xml"
 
     steps:
       - name: Checkout repository
@@ -69,7 +74,7 @@ jobs:
       - name: Run PHPUnit tests
         env:
           XDEBUG_MODE: coverage
-        run: ./vendor/bin/phpunit
+        run: ./vendor/bin/phpunit -c ${{ matrix.phpunit-config }}
 
       - name: Upload test and coverage reports
         if: always()
