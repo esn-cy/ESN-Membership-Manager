@@ -7,7 +7,6 @@ namespace Drupal\Tests\esn_membership_manager\Unit\Plugin\Action;
 use BackedEnum;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Database\Connection;
-use Drupal\Core\Database\Transaction;
 use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Session\AccountInterface;
@@ -204,7 +203,7 @@ class MarkApplicationAsPaidTest extends MembershipManagerTestCase
             ->with(ApprovalStatuses::Paid)
             ->willReturn(true);
 
-        $transaction = $this->createMock(Transaction::class);
+        $transaction = $this->createTransactionMock();
         $transaction->expects($this->once())->method('rollBack');
 
         $this->database->expects($this->once())
@@ -251,11 +250,11 @@ class MarkApplicationAsPaidTest extends MembershipManagerTestCase
             ->with(ApprovalStatuses::Paid)
             ->willReturn(true);
 
-        $matcher = $this->exactly(2);
-        $application->expects($matcher)
+        $call = 0;
+        $application->expects($this->exactly(2))
             ->method('setValue')
-            ->willReturnCallback(function ($field, $value) use ($matcher, $application) {
-                match ($matcher->getInvocationCount()) {
+            ->willReturnCallback(function ($field, $value) use (&$call, $application) {
+                match (++$call) {
                     1 => [$this->assertSame(ApplicationField::DatePaid, $field), $this->assertIsString($value)],
                     2 => [$this->assertSame(ApplicationField::ESNcardNumber, $field), $this->assertSame('12345678', $value)],
                 };
@@ -266,7 +265,7 @@ class MarkApplicationAsPaidTest extends MembershipManagerTestCase
             ->method('save')
             ->willThrowException(new Exception('Storage connection failure'));
 
-        $transaction = $this->createMock(Transaction::class);
+        $transaction = $this->createTransactionMock();
         $transaction->expects($this->once())->method('rollBack');
 
         $this->database->expects($this->once())
@@ -316,11 +315,11 @@ class MarkApplicationAsPaidTest extends MembershipManagerTestCase
             ->with(ApprovalStatuses::Paid)
             ->willReturn(true);
 
-        $matcher = $this->exactly(2);
-        $application->expects($matcher)
+        $call = 0;
+        $application->expects($this->exactly(2))
             ->method('setValue')
-            ->willReturnCallback(function ($field, $value) use ($matcher, $application) {
-                match ($matcher->getInvocationCount()) {
+            ->willReturnCallback(function ($field, $value) use (&$call, $application) {
+                match (++$call) {
                     1 => [$this->assertSame(ApplicationField::DatePaid, $field), $this->assertIsString($value)],
                     2 => [$this->assertSame(ApplicationField::ESNcardNumber, $field), $this->assertSame('87654321', $value)],
                 };
@@ -329,7 +328,7 @@ class MarkApplicationAsPaidTest extends MembershipManagerTestCase
 
         $application->expects($this->once())->method('save');
 
-        $transaction = $this->createMock(Transaction::class);
+        $transaction = $this->createTransactionMock();
         $transaction->expects($this->never())->method('rollBack');
 
         $this->database->expects($this->once())
@@ -392,11 +391,11 @@ class MarkApplicationAsPaidTest extends MembershipManagerTestCase
             ->with(ApprovalStatuses::Paid)
             ->willReturn(true);
 
-        $matcher = $this->exactly(2);
-        $application->expects($matcher)
+        $call = 0;
+        $application->expects($this->exactly(2))
             ->method('setValue')
-            ->willReturnCallback(function ($field, $value) use ($matcher, $application) {
-                match ($matcher->getInvocationCount()) {
+            ->willReturnCallback(function ($field, $value) use (&$call, $application) {
+                match (++$call) {
                     1 => [$this->assertSame(ApplicationField::DatePaid, $field), $this->assertIsString($value)],
                     2 => [$this->assertSame(ApplicationField::ESNcardNumber, $field), $this->assertSame('99887766', $value)],
                 };
@@ -405,7 +404,7 @@ class MarkApplicationAsPaidTest extends MembershipManagerTestCase
 
         $application->expects($this->once())->method('save');
 
-        $transaction = $this->createMock(Transaction::class);
+        $transaction = $this->createTransactionMock();
         $this->database->expects($this->once())
             ->method('startTransaction')
             ->willReturn($transaction);
@@ -470,7 +469,7 @@ class MarkApplicationAsPaidTest extends MembershipManagerTestCase
 
         $application->expects($this->once())->method('save');
 
-        $transaction = $this->createMock(Transaction::class);
+        $transaction = $this->createTransactionMock();
         $this->database->expects($this->once())
             ->method('startTransaction')
             ->willReturn($transaction);

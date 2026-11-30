@@ -12,7 +12,6 @@ use Drupal\Core\Database\Query\Insert;
 use Drupal\Core\Database\Query\SelectInterface;
 use Drupal\Core\Database\Query\Update;
 use Drupal\Core\Database\StatementInterface;
-use Drupal\Core\Database\Transaction;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Routing\UrlGeneratorInterface;
@@ -202,7 +201,7 @@ class ESNcardServiceTest extends MembershipManagerTestCase
         $update->method('execute')->willReturn(1);
         $database->method('update')->willReturn($update);
 
-        $transaction = $this->createMock(Transaction::class);
+        $transaction = $this->createTransactionMock();
         $database->method('startTransaction')->willReturn($transaction);
 
         // Backlogged application
@@ -711,7 +710,7 @@ class ESNcardServiceTest extends MembershipManagerTestCase
         $update->method('execute')->willReturn(1);
         $database->method('update')->willReturn($update);
 
-        $transaction = $this->createMock(Transaction::class);
+        $transaction = $this->createTransactionMock();
         $database->method('startTransaction')->willReturn($transaction);
 
         $app1 = $this->createMock(ApplicationInterface::class);
@@ -795,7 +794,7 @@ class ESNcardServiceTest extends MembershipManagerTestCase
         $update->method('execute')->willReturn(1);
         $database->method('update')->willReturn($update);
 
-        $transaction = $this->createMock(Transaction::class);
+        $transaction = $this->createTransactionMock();
         $transaction->expects($this->once())->method('rollBack');
         $database->method('startTransaction')->willReturn($transaction);
 

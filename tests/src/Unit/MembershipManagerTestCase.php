@@ -12,6 +12,8 @@ use Drupal\Core\Config\Config;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Config\TypedConfigManagerInterface;
+use Drupal\Core\Database\Connection;
+use Drupal\Core\Database\Transaction;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
@@ -26,6 +28,8 @@ use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use PHPUnit\Framework\Constraint\Callback;
+use PHPUnit\Framework\MockObject\Exception;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -199,6 +203,18 @@ abstract class MembershipManagerTestCase extends TestCase
     public function matchesString(string $expected): Callback
     {
         return $this->callback(fn($actual) => (string)$actual === $expected);
+    }
+
+    /**
+     * Creates a Transaction mock safe to destruct on both Drupal 10 and Drupal 11.
+     * @throws Exception
+     */
+    protected function createTransactionMock(): Transaction&MockObject
+    {
+        $connection = $this->createMock(Connection::class);
+        return $this->getMockBuilder(Transaction::class)
+            ->setConstructorArgs([$connection, '', ''])
+            ->getMock();
     }
 }
 

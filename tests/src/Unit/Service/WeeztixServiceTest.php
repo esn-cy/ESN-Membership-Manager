@@ -350,11 +350,11 @@ class WeeztixServiceTest extends MembershipManagerTestCase
             )
             ->willReturn(new Response(200, [], json_encode($tokenResponse)));
 
-        $matcher = $this->exactly(3);
-        $state->expects($matcher)
+        $call = 0;
+        $state->expects($this->exactly(3))
             ->method('set')
-            ->willReturnCallback(function ($key, $value) use ($matcher) {
-                match ($matcher->getInvocationCount()) {
+            ->willReturnCallback(function ($key, $value) use (&$call) {
+                match (++$call) {
                     1 => [$this->assertSame('esn_membership_manager.weeztix_access_token', $key), $this->assertSame('new_access_tok', $value)],
                     2 => [$this->assertSame('esn_membership_manager.weeztix_token_expires', $key), $this->assertSame(8200, $value)],
                     3 => [$this->assertSame('esn_membership_manager.weeztix_refresh_token', $key), $this->assertSame('new_refresh_tok', $value)],
@@ -498,11 +498,11 @@ class WeeztixServiceTest extends MembershipManagerTestCase
             ->willThrowException(new RequestException('Token endpoint down', new Psr7Request('POST', 'test')));
 
         $logger = $this->createMock(LoggerChannelInterface::class);
-        $matcher = $this->exactly(2);
-        $logger->expects($matcher)
+        $call = 0;
+        $logger->expects($this->exactly(2))
             ->method('error')
-            ->willReturnCallback(function ($message, $context = []) use ($matcher) {
-                match ($matcher->getInvocationCount()) {
+            ->willReturnCallback(function ($message, $context = []) use (&$call) {
+                match (++$call) {
                     1 => [$this->assertSame('Token refresh failed: @message', $message), $this->assertSame(['@message' => 'Token endpoint down'], $context)],
                     2 => [$this->assertSame('Access token could not be fetched.', $message), $this->assertEmpty($context)],
                 };

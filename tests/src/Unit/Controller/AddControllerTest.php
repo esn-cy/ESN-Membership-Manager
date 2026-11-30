@@ -65,7 +65,7 @@ class AddControllerTest extends MembershipManagerTestCase
         $this->assertEquals(['status' => 'error', 'message' => $expectedMessage], $data);
     }
 
-    public function provideAddCardIssues(): array
+    public static function provideAddCardIssues(): array
     {
         return [
             'empty issue' => ['empty', 400, 'No ESNcard number was provided.'],

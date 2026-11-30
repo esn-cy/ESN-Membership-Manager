@@ -112,11 +112,11 @@ class CronServiceTest extends MembershipManagerTestCase
                 ['202', '101', true],
             ]);
 
-        $matcher = $this->exactly(2);
-        $app2W->expects($matcher)
+        $call = 0;
+        $app2W->expects($this->exactly(2))
             ->method('setNull')
-            ->willReturnCallback(function ($field) use ($matcher, $app2W) {
-                match ($matcher->getInvocationCount()) {
+            ->willReturnCallback(function ($field) use (&$call, $app2W) {
+                match (++$call) {
                     1 => $this->assertSame(ApplicationField::StatusProofFileID, $field),
                     2 => $this->assertSame(ApplicationField::IdentityDocumentFileID, $field),
                 };
