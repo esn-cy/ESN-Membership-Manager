@@ -88,6 +88,7 @@ class GuestPassStorage extends EnumBackedEntityStorage
     /**
      * @param string|int $referrerID
      * @return GuestPassInterface[]
+     * @throws Exception
      */
     public function getActiveByReferrerID(string|int $referrerID): array
     {

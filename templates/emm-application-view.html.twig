@@ -365,7 +365,8 @@
                 </button>
             {% endif %}
             {% if urls.photo %}
-                <button type="button" {% if (urls.proof is empty) and (urls.id is empty) %} class="selected-doc" {% endif %}
+                <button type="button"
+                        id="btn-doc-photo" {% if (urls.proof is empty) and (urls.id is empty) %} class="selected-doc" {% endif %}
                         onclick="changeActiveDocument(this, '{{ urls.photo }}', true)">Face Photo
                 </button>
             {% endif %}
@@ -682,7 +683,20 @@
 
         if (json.status === 'success') {
             const img = document.getElementById("image-preview");
-            const baseUrl = img.src.replace('jpeg', 'jpg').split("&t=")[0].split("?t=")[0];
+            const oldBaseUrl = img.src.split("&t=")[0].split("?t=")[0];
+            const baseUrl = oldBaseUrl.replace(/\.(jpeg|png)$/i, '.jpg');
+
+            const photoBtn = document.getElementById("btn-doc-photo");
+            if (photoBtn) {
+                photoBtn.setAttribute("onclick", `changeActiveDocument(this, '${baseUrl}', true)`);
+            }
+
+            document.querySelectorAll("#application-form a").forEach(link => {
+                if (link.href === oldBaseUrl) {
+                    link.href = baseUrl;
+                    link.textContent = link.textContent.replace(/\.(jpeg|png)$/i, '.jpg');
+                }
+            });
 
             resetCropUI();
 

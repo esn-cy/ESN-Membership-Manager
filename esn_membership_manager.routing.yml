@@ -157,6 +157,8 @@ esn_membership_manager.google_auth:
     _title: 'Google Authentication'
   requirements:
     _access: 'TRUE'
+  options:
+    no_cache: TRUE
 
 esn_membership_manager.apple_auth:
   path: '/memberships/auth/apple'
@@ -166,6 +168,8 @@ esn_membership_manager.apple_auth:
   requirements:
     _access: 'TRUE'
   methods: [ GET, POST ]
+  options:
+    no_cache: TRUE
 
 esn_membership_manager.apply:
   path: '/memberships/apply'
@@ -174,6 +178,8 @@ esn_membership_manager.apply:
     _title: 'Membership Registration'
   requirements:
     _access: 'TRUE'
+  options:
+    no_cache: TRUE
 
 esn_membership_manager.apply_verify_id:
   path: '/memberships/apply/verify/id'
@@ -182,6 +188,8 @@ esn_membership_manager.apply_verify_id:
     _title: 'Didit ID Verification'
   requirements:
     _access: 'TRUE'
+  options:
+    no_cache: TRUE
 
 esn_membership_manager.apply_verify_esn:
   path: '/memberships/apply/verify/esn-accounts'
@@ -190,6 +198,8 @@ esn_membership_manager.apply_verify_esn:
     _title: 'ESN Accounts Verification'
   requirements:
     _access: 'TRUE'
+  options:
+    no_cache: TRUE
 
 esn_membership_manager.apply_success:
   path: '/memberships/apply/success'
@@ -206,6 +216,8 @@ esn_membership_manager.dashboard:
     _title: 'Membership Dashboard'
   requirements:
     _access: 'TRUE'
+  options:
+    no_cache: TRUE
 
 esn_membership_manager.about:
   path: '/memberships/about'
@@ -343,6 +355,7 @@ esn_membership_manager.add_to_google_wallet:
   requirements:
     _access: 'TRUE'
   options:
+    no_cache: TRUE
     parameters:
       identifier:
         type: string
@@ -355,6 +368,7 @@ esn_membership_manager.download_apple_pass:
   requirements:
     _access: 'TRUE'
   options:
+    no_cache: TRUE
     parameters:
       identifier:
         type: string

@@ -9,7 +9,7 @@
     border-radius: 8px;
     background-color: #fafafa;
     padding: 2.5rem 2rem;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 5%);
 }
 
 .esn-membership-manager-login-form fieldset legend {
@@ -55,7 +55,7 @@
 .esn-membership-manager-login-form input:focus {
     border-color: #2e3192;
     outline: none;
-    box-shadow: 0 0 0 2px rgba(46, 49, 146, 0.1);
+    box-shadow: 0 0 0 2px rgb(46 49 146 / 10%);
 }
 
 .esn-membership-manager-login-form .form-actions {
@@ -67,7 +67,7 @@
 
 .esn-membership-manager-login-form .form-submit {
     background-color: #2e3192;
-    color: #ffffff;
+    color: #fff;
     border: none;
     border-radius: 4px;
     padding: 12px;
@@ -93,14 +93,14 @@
 
 .esn-membership-manager-login-form .messages--error {
     color: #e31837;
-    background-color: rgba(227, 24, 55, 0.05);
-    border: 1px solid rgba(227, 24, 55, 0.2);
+    background-color: rgb(227 24 55 / 5%);
+    border: 1px solid rgb(227 24 55 / 20%);
 }
 
 .esn-membership-manager-login-form .messages--status {
     color: #1b5e20;
-    background-color: rgba(122, 193, 67, 0.1);
-    border: 1px solid rgba(122, 193, 67, 0.3);
+    background-color: rgb(122 193 67 / 10%);
+    border: 1px solid rgb(122 193 67 / 30%);
 }
 
 .esn-membership-manager-login-form .third-party-auth-wrapper {

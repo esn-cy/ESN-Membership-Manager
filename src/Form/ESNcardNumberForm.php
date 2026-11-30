@@ -145,6 +145,7 @@ class ESNcardNumberForm extends FormBase
 
     /**
      * Bulk insert handler.
+     * @noinspection PhpUnusedParameterInspection
      */
     public function submitBulkInsert(array &$form, FormStateInterface $form_state): void
     {
@@ -189,6 +190,7 @@ class ESNcardNumberForm extends FormBase
 
     /**
      * Delete ESNcard.
+     * @noinspection PhpUnusedParameterInspection
      */
     public function deleteESNcard(array &$form, FormStateInterface $form_state): void
     {
@@ -214,6 +216,7 @@ class ESNcardNumberForm extends FormBase
 
     /**
      * Update ESNcard number.
+     * @noinspection PhpUnusedParameterInspection
      */
     public function updateESNcard(array &$form, FormStateInterface $form_state): void
     {

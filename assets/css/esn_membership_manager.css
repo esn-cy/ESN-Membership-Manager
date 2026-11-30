@@ -9,7 +9,7 @@
     background-color: #fafafa;
     padding: 2rem;
     margin-bottom: 2rem;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    box-shadow: 0 2px 4px rgb(0 0 0 / 2%);
 }
 
 .esn-membership-manager-form fieldset legend {
@@ -78,7 +78,7 @@
 }
 
 .esn-membership-manager-form .powered-by-text a {
-    color: #888888;
+    color: #888;
     text-decoration: none;
 }
 
@@ -98,7 +98,7 @@
     display: block !important;
     width: 50%;
     box-sizing: border-box;
-    margin: 0 auto 0.5rem auto;
+    margin: 0 auto 0.5rem;
     font-size: 1rem;
 }
 

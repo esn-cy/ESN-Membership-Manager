@@ -288,7 +288,7 @@ class ApplicationForm extends AuthenticatedFormBase
             ];
 
             $form['personal_details']['online_button'] = [
-                '#type' => 'submit',
+                '#type' => 'button',
                 '#value' => $this->t('Verify ID Online'),
                 '#name' => 'didit_button',
                 '#attributes' => [
@@ -298,6 +298,7 @@ class ApplicationForm extends AuthenticatedFormBase
                     'callback' => '::redirectToDidit',
                     'event' => 'click',
                 ],
+                '#limit_validation_errors' => [],
             ];
 
             $form['personal_details']['tos_text'] = [
@@ -482,7 +483,7 @@ class ApplicationForm extends AuthenticatedFormBase
                 ];
 
                 $form['mobility_details']['dynamic_container']['online_button'] = [
-                    '#type' => 'submit',
+                    '#type' => 'button',
                     '#value' => $this->t('Login with ESN Accounts'),
                     '#name' => 'esn_button',
                     '#attributes' => [
@@ -492,6 +493,7 @@ class ApplicationForm extends AuthenticatedFormBase
                         'callback' => '::redirectToESNAccounts',
                         'event' => 'click',
                     ],
+                    '#limit_validation_errors' => [],
                 ];
 
                 $form['mobility_details']['dynamic_container']['divider'] = [
