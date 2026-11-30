@@ -67,7 +67,7 @@ class EditControllerTest extends MembershipManagerTestCase
     public function testCreate(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
         $loggerFactory = $this->getLoggerFactoryMock($this->logger);
 
@@ -97,7 +97,7 @@ class EditControllerTest extends MembershipManagerTestCase
     public function testEditApplicationEmptyIdReturns400(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new EditController(
@@ -125,7 +125,7 @@ class EditControllerTest extends MembershipManagerTestCase
     public function testEditApplicationInvalidIdReturns400(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new EditController(
@@ -158,7 +158,7 @@ class EditControllerTest extends MembershipManagerTestCase
             ->willReturn(null);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new EditController(
@@ -204,7 +204,7 @@ class EditControllerTest extends MembershipManagerTestCase
             ->willReturn($app);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new EditController(
@@ -249,7 +249,7 @@ class EditControllerTest extends MembershipManagerTestCase
             ->with('Update query failed: @message', ['@message' => 'DB lock']);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new EditController(
@@ -277,7 +277,7 @@ class EditControllerTest extends MembershipManagerTestCase
     public function testCropPhotoMissingIdReturns400(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new EditController(
@@ -305,7 +305,7 @@ class EditControllerTest extends MembershipManagerTestCase
     public function testCropPhotoMissingImageReturns400(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new EditController(
@@ -333,7 +333,7 @@ class EditControllerTest extends MembershipManagerTestCase
     public function testCropPhotoInvalidBase64FormatReturns400(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new EditController(
@@ -361,7 +361,7 @@ class EditControllerTest extends MembershipManagerTestCase
     public function testCropPhotoFailedToDecodeImageReturns400(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new EditController(
@@ -394,7 +394,7 @@ class EditControllerTest extends MembershipManagerTestCase
             ->willReturn(null);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new EditController(
@@ -431,7 +431,7 @@ class EditControllerTest extends MembershipManagerTestCase
             ->willReturn($app);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new EditController(
@@ -476,7 +476,7 @@ class EditControllerTest extends MembershipManagerTestCase
             ->willReturn(false);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new EditController(
@@ -522,7 +522,7 @@ class EditControllerTest extends MembershipManagerTestCase
             ->willReturn(true);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new EditController(
@@ -572,7 +572,7 @@ class EditControllerTest extends MembershipManagerTestCase
         $this->logger->expects($this->exactly(3))->method('error');
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'switch_google_wallet' => true,
                 'switch_apple_wallet' => true,
             ],
@@ -626,7 +626,7 @@ class EditControllerTest extends MembershipManagerTestCase
             ->method('sendApplicationUpdateNotification');
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'switch_google_wallet' => false,
                 'switch_apple_wallet' => true,
             ],
@@ -653,7 +653,7 @@ class EditControllerTest extends MembershipManagerTestCase
      */
     public function testCropPhotoInvalidNonNumericIdReturns400(): void
     {
-        $configFactory = $this->getConfigFactoryStub([MembershipSettings::CONFIG_NAME => []]);
+        $configFactory = $this->getConfigFactoryStub([MembershipSettings::getConfigName() => []]);
         $controller = new EditController(
             $this->entityTypeManager,
             $configFactory,
@@ -706,7 +706,7 @@ class EditControllerTest extends MembershipManagerTestCase
             ->with('Google Wallet Update Failed: @message', ['@message' => 'Google crop err']);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'switch_google_wallet' => true,
                 'switch_apple_wallet' => true,
             ],
@@ -753,7 +753,7 @@ class EditControllerTest extends MembershipManagerTestCase
             ->with('Apple Wallet Update Failed: @message', ['@message' => 'DB crop err']);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'switch_google_wallet' => false,
                 'switch_apple_wallet' => true,
             ],

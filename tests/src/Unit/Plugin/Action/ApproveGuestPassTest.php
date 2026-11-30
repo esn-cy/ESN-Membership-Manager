@@ -51,7 +51,7 @@ class ApproveGuestPassTest extends MembershipManagerTestCase
         ], $overrides);
 
         return $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => $settings,
+            MembershipSettings::getConfigName() => $settings,
         ]);
     }
 

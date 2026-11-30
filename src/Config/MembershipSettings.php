@@ -2,26 +2,13 @@
 
 namespace Drupal\esn_membership_manager\Config;
 
-use Drupal\Core\Config\Config;
-use Drupal\Core\Config\ConfigFactoryInterface;
-use Drupal\Core\Config\ImmutableConfig;
+use Drupal\omnia\Config\SettingsBase;
 
-class MembershipSettings
+class MembershipSettings extends SettingsBase
 {
-    public const CONFIG_NAME = 'esn_membership_manager.settings';
-
-    private Config|ImmutableConfig $config;
-
-    public function __construct(
-        ConfigFactoryInterface $configFactory,
-        bool                   $editable = false
-    )
+    public static function getConfigName(): string
     {
-        if ($editable) {
-            $this->config = $configFactory->getEditable(self::CONFIG_NAME);
-        } else {
-            $this->config = $configFactory->get(self::CONFIG_NAME);
-        }
+        return 'esn_membership_manager.settings';
     }
 
     public function getGuestPassSwitch(): bool

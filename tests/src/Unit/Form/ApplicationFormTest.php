@@ -95,10 +95,10 @@ class ApplicationFormTest extends MembershipManagerTestCase
         parent::setUp();
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'pass_name' => 'Erasmus Pass',
             ],
-            OmniaSettings::CONFIG_NAME => [],
+            OmniaSettings::getConfigName() => [],
         ]);
 
         $this->database = $this->createMock(Connection::class);

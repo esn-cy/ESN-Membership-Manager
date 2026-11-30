@@ -22,7 +22,7 @@ class MembershipSettingsTest extends MembershipManagerTestCase
         $configFactory = $this->createMock(ConfigFactoryInterface::class);
         $configFactory->expects($this->once())
             ->method('get')
-            ->with(MembershipSettings::CONFIG_NAME)
+            ->with(MembershipSettings::getConfigName())
             ->willReturn($immutableConfig);
         $configFactory->expects($this->never())
             ->method('getEditable');
@@ -37,7 +37,7 @@ class MembershipSettingsTest extends MembershipManagerTestCase
         $configFactory = $this->createMock(ConfigFactoryInterface::class);
         $configFactory->expects($this->once())
             ->method('getEditable')
-            ->with(MembershipSettings::CONFIG_NAME)
+            ->with(MembershipSettings::getConfigName())
             ->willReturn($mutableConfig);
         $configFactory->expects($this->never())
             ->method('get');
@@ -49,7 +49,7 @@ class MembershipSettingsTest extends MembershipManagerTestCase
     public function testGettersReturnDefaultsWhenConfigIsEmpty(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $settings = new MembershipSettings($configFactory);
@@ -108,7 +108,7 @@ class MembershipSettingsTest extends MembershipManagerTestCase
     public function testGettersReturnConfiguredValues(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'switch_guest_pass' => true,
                 'switch_estia' => true,
                 'switch_weeztix' => true,
@@ -266,7 +266,7 @@ class MembershipSettingsTest extends MembershipManagerTestCase
 
         $configFactory = $this->createMock(ConfigFactoryInterface::class);
         $configFactory->method('getEditable')
-            ->with(MembershipSettings::CONFIG_NAME)
+            ->with(MembershipSettings::getConfigName())
             ->willReturn($mutableConfig);
 
         $settings = new MembershipSettings($configFactory, true);

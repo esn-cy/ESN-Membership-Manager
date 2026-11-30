@@ -50,7 +50,7 @@ class AppleServiceTest extends MembershipManagerTestCase
     protected function getTestConfigFactory(): ConfigFactoryInterface
     {
         return $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'apple_certificate_p12' => 'fake_p12_content',
                 'apple_certificate_password' => 'cert_pass',
                 'apple_certificate_pem' => 'fake_pem_content',
@@ -58,7 +58,7 @@ class AppleServiceTest extends MembershipManagerTestCase
                 'pass_name' => 'ESN Cyprus Pass',
                 'guest_pass_name' => 'ESN Guest Pass',
             ],
-            OmniaSettings::CONFIG_NAME => [
+            OmniaSettings::getConfigName() => [
                 'organisation_name' => 'ESN Cyprus',
                 'apple_team_id' => 'TEAM12345',
             ],
@@ -444,10 +444,10 @@ class AppleServiceTest extends MembershipManagerTestCase
         $this->container->set('url_generator', $urlGenerator);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'apple_auth_client_id' => 'my_apple_client_id_123',
             ],
-            OmniaSettings::CONFIG_NAME => [],
+            OmniaSettings::getConfigName() => [],
         ]);
 
         $moduleHandler = $this->createMock(ModuleHandlerInterface::class);

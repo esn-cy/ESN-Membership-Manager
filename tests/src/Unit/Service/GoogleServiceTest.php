@@ -43,17 +43,17 @@ class GoogleServiceTest extends MembershipManagerTestCase
 {
     protected function getTestConfigFactory(array $overrides = []): ConfigFactoryInterface
     {
-        $membershipOverrides = $overrides[MembershipSettings::CONFIG_NAME] ?? [];
-        $omniaOverrides = $overrides[OmniaSettings::CONFIG_NAME] ?? [];
+        $membershipOverrides = $overrides[MembershipSettings::getConfigName()] ?? [];
+        $omniaOverrides = $overrides[OmniaSettings::getConfigName()] ?? [];
 
         return $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => array_merge([
+            MembershipSettings::getConfigName() => array_merge([
                 'google_spreadsheet_id' => 'sheet_id_123',
                 'google_sheet_name' => 'Sheet1',
                 'pass_name' => 'ESN Cyprus Pass',
                 'guest_pass_name' => 'ESN Guest Pass',
             ], $membershipOverrides),
-            OmniaSettings::CONFIG_NAME => array_merge([
+            OmniaSettings::getConfigName() => array_merge([
                 'google_issuer_id' => '338800000002222',
                 'google_client_email' => null, // client won't initialize by default
                 'google_private_key' => null,
@@ -934,7 +934,7 @@ class GoogleServiceTest extends MembershipManagerTestCase
         $this->container->set('url_generator', $urlGenerator);
 
         $configFactory = $this->getTestConfigFactory([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'google_auth_client_id' => 'my_client_id_123',
                 'google_auth_client_secret' => 'my_client_secret_456',
             ],

@@ -39,7 +39,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testCreateVerificationSessionFailsWhenNotConfigured(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => null,
                 'didit_workflow_id' => null,
             ],
@@ -62,7 +62,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testCreateVerificationSessionFailsOnGuzzleException(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => 'api_key_123',
                 'didit_workflow_id' => 'wf_456',
             ],
@@ -89,7 +89,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testCreateVerificationSessionFailsOnNon201Status(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => 'api_key_123',
                 'didit_workflow_id' => 'wf_456',
             ],
@@ -117,7 +117,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testCreateVerificationSessionFailsOnDatabaseException(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => 'api_key_123',
                 'didit_workflow_id' => 'wf_456',
             ],
@@ -161,7 +161,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testCreateVerificationSessionSuccess(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => 'api_key_123',
                 'didit_workflow_id' => 'wf_456',
             ],
@@ -225,7 +225,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testGetSessionSuccess(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => 'api_key_123',
             ],
         ]);
@@ -252,7 +252,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testGetSessionReturnsNullOnGuzzleException(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => 'api_key_123',
             ],
         ]);
@@ -278,7 +278,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testGetSessionReturnsNullOnNon200Status(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => 'api_key_123',
             ],
         ]);
@@ -300,7 +300,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testDeleteSessionSuccess(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => 'api_key_123',
             ],
         ]);
@@ -325,7 +325,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testDeleteSessionFailsOnNon204Status(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => 'api_key_123',
             ],
         ]);
@@ -347,7 +347,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testDeleteSessionFailsOnException(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => 'api_key_123',
             ],
         ]);
@@ -373,7 +373,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testGetPDFSuccess(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => 'api_key_123',
             ],
         ]);
@@ -400,7 +400,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testGetPDFFailsOnNon200(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => 'api_key_123',
             ],
         ]);
@@ -420,7 +420,7 @@ class DiditServiceTest extends MembershipManagerTestCase
     public function testGetPDFFailsOnException(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'didit_api_key' => 'api_key_123',
             ],
         ]);

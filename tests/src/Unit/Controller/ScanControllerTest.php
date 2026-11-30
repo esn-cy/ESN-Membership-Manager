@@ -70,7 +70,7 @@ class ScanControllerTest extends MembershipManagerTestCase
     public function testCreate(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
         $loggerFactory = $this->getLoggerFactoryMock($this->logger);
 
@@ -98,7 +98,7 @@ class ScanControllerTest extends MembershipManagerTestCase
     public function testScanCardEmptyCardReturns400(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new ScanController(
@@ -124,7 +124,7 @@ class ScanControllerTest extends MembershipManagerTestCase
     public function testScanCardInvalidCardReturns400(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new ScanController(
@@ -156,7 +156,7 @@ class ScanControllerTest extends MembershipManagerTestCase
             ->willReturn(null);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new ScanController(
@@ -193,7 +193,7 @@ class ScanControllerTest extends MembershipManagerTestCase
             ->willReturn($app);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new ScanController(
@@ -253,7 +253,7 @@ class ScanControllerTest extends MembershipManagerTestCase
             ->willReturn('https://example.com/files/photo.jpg');
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new ScanController(
@@ -302,7 +302,7 @@ class ScanControllerTest extends MembershipManagerTestCase
             ->with('Scan update failed: @message', ['@message' => 'Disk full']);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new ScanController(
@@ -334,7 +334,7 @@ class ScanControllerTest extends MembershipManagerTestCase
             ->willReturn(null);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new ScanController(
@@ -395,7 +395,7 @@ class ScanControllerTest extends MembershipManagerTestCase
             ->with('77', 'guest');
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'switch_google_wallet' => true,
             ],
         ]);
@@ -451,7 +451,7 @@ class ScanControllerTest extends MembershipManagerTestCase
         $app->expects($this->once())->method('updateLastScanned');
         $app->expects($this->once())->method('save');
 
-        $configFactory = $this->getConfigFactoryStub([MembershipSettings::CONFIG_NAME => []]);
+        $configFactory = $this->getConfigFactoryStub([MembershipSettings::getConfigName() => []]);
 
         $controller = new ScanController(
             $this->entityTypeManager,
@@ -492,7 +492,7 @@ class ScanControllerTest extends MembershipManagerTestCase
             ->method('error')
             ->with('Scan update failed: @message', ['@message' => 'Save failed']);
 
-        $configFactory = $this->getConfigFactoryStub([MembershipSettings::CONFIG_NAME => []]);
+        $configFactory = $this->getConfigFactoryStub([MembershipSettings::getConfigName() => []]);
 
         $controller = new ScanController(
             $this->entityTypeManager,
@@ -536,7 +536,7 @@ class ScanControllerTest extends MembershipManagerTestCase
             ->willThrowException(new Exception('Google error'));
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'switch_google_wallet' => true,
             ],
         ]);

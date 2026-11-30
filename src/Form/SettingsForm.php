@@ -702,7 +702,7 @@ class SettingsForm extends ConfigFormBase
      */
     protected function getEditableConfigNames(): array
     {
-        return [MembershipSettings::CONFIG_NAME];
+        return [MembershipSettings::getConfigName()];
     }
 
     public function switchToggle(array $form, FormStateInterface $form_state): array

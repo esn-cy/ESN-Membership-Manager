@@ -4,7 +4,7 @@ namespace Drupal\esn_membership_manager\Utility;
 
 class MobilityStatuses
 {
-    private const statuses = [
+    private const array statuses = [
         'Erasmus+ Programme' => [
             'erasmus_study' => 'Study Exchange',
             'erasmus_train_traineeship' => 'Traineeship',
@@ -61,7 +61,7 @@ class MobilityStatuses
     }
 
     /**
-     * Get the organization label and proof of status label for a specific status.
+     * Get the organisation label and proof of status label for a specific status.
      *
      * @param string $status
      * @return array

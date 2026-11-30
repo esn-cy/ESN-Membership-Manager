@@ -40,7 +40,7 @@ class GuestPassServiceTest extends MembershipManagerTestCase
     public function testRequestGuestPassNormalModeApproved(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'guest_pass_instant_limit' => 2,
                 'guest_pass_special_mobilities' => [],
             ],
@@ -97,7 +97,7 @@ class GuestPassServiceTest extends MembershipManagerTestCase
     public function testRequestGuestPassNormalModeDuplicateLimitExceeded(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'guest_pass_instant_limit' => 2,
                 'guest_pass_special_mobilities' => [],
             ],
@@ -138,7 +138,7 @@ class GuestPassServiceTest extends MembershipManagerTestCase
     public function testRequestGuestPassSpecialModeApproved(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'guest_pass_special_mobilities' => ['Erasmus+ Studies'],
                 'guest_pass_special_interval' => 'P7D',
                 'guest_pass_special_per_person_limit' => 2,
@@ -188,7 +188,7 @@ class GuestPassServiceTest extends MembershipManagerTestCase
     public function testRequestGuestPassSpecialModePerPersonLimitExceeded(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'guest_pass_special_mobilities' => ['Erasmus+ Studies'],
                 'guest_pass_special_interval' => 'P7D',
                 'guest_pass_special_per_person_limit' => 2,
@@ -233,7 +233,7 @@ class GuestPassServiceTest extends MembershipManagerTestCase
     public function testRequestGuestPassSpecialModeConcurrentLimitExceeded(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'guest_pass_special_mobilities' => ['Erasmus+ Studies'],
                 'guest_pass_special_interval' => 'P7D',
                 'guest_pass_special_per_person_limit' => null,

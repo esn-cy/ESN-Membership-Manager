@@ -28,7 +28,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testGetAuthorizationUrlReturnsNullWhenClientIdNotConfigured(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'weeztix_client_id' => null,
             ],
         ]);
@@ -46,7 +46,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testGetAuthorizationUrlReturnsValidUrl(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'weeztix_client_id' => 'client_abc',
             ],
         ]);
@@ -69,7 +69,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testAddCouponFailsWithInvalidType(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
         $httpClient = $this->createMock(ClientInterface::class);
         $state = $this->createMock(StateInterface::class);
@@ -90,7 +90,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testAddCouponFailsWhenListIdMissing(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'weeztix_pass_coupon_list_id' => null,
             ],
         ]);
@@ -113,7 +113,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testAddCouponFailsWhenAccessTokenCannotBeFetched(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'weeztix_card_coupon_list_id' => 'list_card_1',
                 'weeztix_client_id' => 'cid',
                 'weeztix_client_secret' => 'csec',
@@ -147,7 +147,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testAddCouponSuccessForPass(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'weeztix_pass_coupon_list_id' => 'list_pass_100',
             ],
         ]);
@@ -189,7 +189,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testAddCouponSuccessWithAdditionalData(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'weeztix_card_coupon_list_id' => 'list_card_200',
             ],
         ]);
@@ -227,7 +227,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testAddCouponFailsOnNon2xxResponse(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'weeztix_card_coupon_list_id' => 'list_card_200',
             ],
         ]);
@@ -260,7 +260,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testAddCouponFailsOnGuzzleException(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'weeztix_card_coupon_list_id' => 'list_card_200',
             ],
         ]);
@@ -293,7 +293,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testAuthorizeWithCodeFailsWhenCredentialsMissing(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'weeztix_client_id' => null,
                 'weeztix_client_secret' => null,
             ],
@@ -317,7 +317,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testAuthorizeWithCodeSuccess(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'weeztix_client_id' => 'cid_test',
                 'weeztix_client_secret' => 'csec_test',
             ],
@@ -372,7 +372,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testAuthorizeWithCodeFailsOnGuzzleException(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'weeztix_client_id' => 'cid_test',
                 'weeztix_client_secret' => 'csec_test',
             ],
@@ -400,7 +400,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testTokenRefreshOnExpiredToken(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'weeztix_client_id' => 'cid_123',
                 'weeztix_client_secret' => 'sec_456',
                 'weeztix_card_coupon_list_id' => 'card_list',
@@ -473,7 +473,7 @@ class WeeztixServiceTest extends MembershipManagerTestCase
     public function testRefreshTokenThrowsGuzzleExceptionReturnsNull(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'weeztix_client_id' => 'cid_123',
                 'weeztix_client_secret' => 'sec_456',
                 'weeztix_card_coupon_list_id' => 'card_list',

@@ -24,8 +24,8 @@ class AboutPageTest extends MembershipManagerTestCase
     public function testCreate(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
-            OmniaSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
+            OmniaSettings::getConfigName() => [],
         ]);
 
         $module = $this->createMock(Extension::class);
@@ -46,11 +46,11 @@ class AboutPageTest extends MembershipManagerTestCase
     public function testAboutPageWithLogoFileExists(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'pass_name' => 'Custom Pass',
                 'guest_pass_name' => 'Custom Guest Pass',
             ],
-            OmniaSettings::CONFIG_NAME => [
+            OmniaSettings::getConfigName() => [
                 'organisation_name' => 'ESN Test Country',
             ],
         ]);
@@ -90,8 +90,8 @@ class AboutPageTest extends MembershipManagerTestCase
     public function testAboutPageWithLogoFileMissing(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
-            OmniaSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
+            OmniaSettings::getConfigName() => [],
         ]);
 
         $urlGenerator = $this->createMock(UrlGeneratorInterface::class);

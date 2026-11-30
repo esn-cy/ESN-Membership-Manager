@@ -87,7 +87,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
     public function testCreate(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
         $loggerFactory = $this->getLoggerFactoryMock($this->logger);
 
@@ -117,7 +117,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
     public function testDownloadEmptyIdentifierThrows400(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -142,7 +142,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
     public function testDownloadInvalidIdentifierThrows400(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -173,7 +173,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ->willReturn(null);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -212,7 +212,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ->willReturn('PKPASS_BINARY_BYTES');
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -254,7 +254,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ->willReturn('GUEST_PKPASS_BYTES');
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -280,7 +280,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
     public function testHandleDeviceRegistrationInvalidAuthReturns401(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -308,7 +308,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
     {
         $serial = 'esncard-100';
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -345,7 +345,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $this->database->method('select')->willReturn($select);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -387,7 +387,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $this->database->method('insert')->willReturn($insert);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -420,7 +420,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $this->database->method('delete')->willReturn($delete);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -455,7 +455,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $this->database->method('select')->willReturn($select);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -492,7 +492,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $this->applicationStorage->method('load')->with('100')->willReturn($app);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -521,7 +521,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
     public function testGetLatestPassTypeMismatchReturns204(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'apple_pass_type_id' => 'pass.org.esn.membership',
             ],
         ]);
@@ -561,7 +561,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ->willReturn('PKPASS_BYTES');
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'apple_pass_type_id' => $passType,
             ],
         ]);
@@ -604,7 +604,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ->with('Apple Wallet Device Log: @message', ['@message' => 'device log message']);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -645,7 +645,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ->willReturn('FREE_PASS_BYTES');
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -687,7 +687,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ->with('Creation of Apple Wallet Pass failed: @message', ['@message' => 'Apple cert missing']);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -718,7 +718,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ->willReturn(null);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -752,7 +752,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ->willReturn($guestPass);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -794,7 +794,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ->willReturn('GUEST_PKPASS_BYTES');
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -837,7 +837,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ->with('Creation of Apple Wallet Pass failed: @message', ['@message' => 'Guest pass failure']);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -888,7 +888,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ]);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -932,7 +932,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ]);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -963,7 +963,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $passType = 'pass.com.example';
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -1004,7 +1004,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             ]);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -1061,7 +1061,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
             });
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -1104,7 +1104,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $this->applicationStorage->method('load')->with('888')->willReturn($pass888);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(
@@ -1132,7 +1132,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $serial = 'esncard-123';
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'apple_pass_type_id' => $passType,
             ],
         ]);
@@ -1164,7 +1164,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $serial = 'bad_prefix_123';
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'apple_pass_type_id' => $passType,
             ],
         ]);
@@ -1198,7 +1198,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $this->applicationStorage->method('load')->with('404')->willReturn(null);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'apple_pass_type_id' => $passType,
             ],
         ]);
@@ -1235,7 +1235,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $this->applicationStorage->method('load')->with('123')->willReturn($app);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'apple_pass_type_id' => $passType,
             ],
         ]);
@@ -1277,7 +1277,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $this->appleService->method('createFreePass')->with($app)->willReturn('FREE_PASS_BYTES');
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'apple_pass_type_id' => $passType,
             ],
         ]);
@@ -1317,7 +1317,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $this->applicationStorage->method('getByPassToken')->with($passToken)->willReturn(null);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'apple_pass_type_id' => $passType,
             ],
         ]);
@@ -1354,7 +1354,7 @@ class AppleWalletControllerTest extends MembershipManagerTestCase
         $this->logger->expects($this->never())->method('error');
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $controller = new AppleWalletController(

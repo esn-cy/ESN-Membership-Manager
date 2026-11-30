@@ -6,36 +6,36 @@ use Drupal\esn_membership_manager\Object\Status;
 
 class ApprovalStatuses
 {
-    public const Pending = 'Pending';
-    public const Approved = 'Approved';
-    public const Rejected = 'Rejected';
-    public const Paid = 'Paid';
-    public const Issued = 'Issued';
-    public const Delivered = 'Delivered';
-    public const Blacklisted = 'Blacklisted';
+    public const string Pending = 'Pending';
+    public const string Approved = 'Approved';
+    public const string Rejected = 'Rejected';
+    public const string Paid = 'Paid';
+    public const string Issued = 'Issued';
+    public const string Delivered = 'Delivered';
+    public const string Blacklisted = 'Blacklisted';
 
-    public const PositiveStatuses = [
+    public const array PositiveStatuses = [
         self::Approved,
         self::Paid,
         self::Issued,
         self::Delivered,
     ];
 
-    public const PaidStatuses = [
+    public const array PaidStatuses = [
         self::Paid,
         self::Issued,
         self::Delivered,
     ];
 
-    public const NegativeStatuses = [
+    public const array NegativeStatuses = [
         self::Rejected,
     ];
 
-    public const PendingStatuses = [
+    public const array PendingStatuses = [
         self::Pending,
     ];
 
-    public const AuxiliaryStatuses = [
+    public const array AuxiliaryStatuses = [
         self::Blacklisted,
     ];
 

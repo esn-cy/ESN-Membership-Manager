@@ -74,7 +74,7 @@ class ESNAccountsControllerTest extends MembershipManagerTestCase
     public function testCreate(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            OmniaSettings::CONFIG_NAME => [],
+            OmniaSettings::getConfigName() => [],
         ]);
         $loggerFactory = $this->getLoggerFactoryMock($this->logger);
 
@@ -102,7 +102,7 @@ class ESNAccountsControllerTest extends MembershipManagerTestCase
     public function testCallbackEmptyTicketOrTokenReturnsRedirect(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            OmniaSettings::CONFIG_NAME => [],
+            OmniaSettings::getConfigName() => [],
         ]);
 
         $controller = new ESNAccountsController(
@@ -135,7 +135,7 @@ class ESNAccountsControllerTest extends MembershipManagerTestCase
         $this->database->method('select')->willReturn($select);
 
         $configFactory = $this->getConfigFactoryStub([
-            OmniaSettings::CONFIG_NAME => [],
+            OmniaSettings::getConfigName() => [],
         ]);
 
         $controller = new ESNAccountsController(
@@ -193,7 +193,7 @@ XML;
             ->willReturn(new Response(200, [], $xml));
 
         $configFactory = $this->getConfigFactoryStub([
-            OmniaSettings::CONFIG_NAME => [],
+            OmniaSettings::getConfigName() => [],
         ]);
 
         $controller = new ESNAccountsController(
@@ -269,7 +269,7 @@ XML;
             ->willReturn(new Response(200, [], $xml));
 
         $configFactory = $this->getConfigFactoryStub([
-            OmniaSettings::CONFIG_NAME => [
+            OmniaSettings::getConfigName() => [
                 'section_mode' => false,
                 'national_organisation_id' => 100,
             ],
@@ -339,7 +339,7 @@ XML;
             ->willReturn(new Response(200, [], $xml));
 
         $configFactory = $this->getConfigFactoryStub([
-            OmniaSettings::CONFIG_NAME => [
+            OmniaSettings::getConfigName() => [
                 'section_mode' => false,
                 'national_organisation_id' => 100,
             ],
@@ -381,7 +381,7 @@ XML;
             ->method('error')
             ->with('ESN Accounts authentication failed. @error', ['@error' => 'DB down']);
 
-        $configFactory = $this->getConfigFactoryStub([OmniaSettings::CONFIG_NAME => []]);
+        $configFactory = $this->getConfigFactoryStub([OmniaSettings::getConfigName() => []]);
 
         $controller = new ESNAccountsController(
             $this->database,
@@ -416,7 +416,7 @@ XML;
 
         $this->logger->expects($this->exactly(2))->method('error');
 
-        $configFactory = $this->getConfigFactoryStub([OmniaSettings::CONFIG_NAME => []]);
+        $configFactory = $this->getConfigFactoryStub([OmniaSettings::getConfigName() => []]);
 
         $controller = new ESNAccountsController(
             $this->database,
@@ -494,7 +494,7 @@ XML;
         $this->httpClient->method('get')->willReturn(new Response(200, [], $xml));
 
         $configFactory = $this->getConfigFactoryStub([
-            OmniaSettings::CONFIG_NAME => [
+            OmniaSettings::getConfigName() => [
                 'section_mode' => true,
                 'national_organisation_id' => 100,
                 'organisation_id' => 200,
@@ -545,7 +545,7 @@ XML;
             ->method('error')
             ->with('ESN Accounts authentication failed. @error', ['@error' => 'Failed login.']);
 
-        $configFactory = $this->getConfigFactoryStub([OmniaSettings::CONFIG_NAME => []]);
+        $configFactory = $this->getConfigFactoryStub([OmniaSettings::getConfigName() => []]);
 
         $controller = new ESNAccountsController(
             $this->database,
@@ -584,7 +584,7 @@ XML;
 
         $this->logger->expects($this->exactly(2))->method('error');
 
-        $configFactory = $this->getConfigFactoryStub([OmniaSettings::CONFIG_NAME => []]);
+        $configFactory = $this->getConfigFactoryStub([OmniaSettings::getConfigName() => []]);
 
         $controller = new ESNAccountsController(
             $this->database,

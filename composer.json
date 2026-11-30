@@ -34,18 +34,20 @@
     }
   },
   "require": {
-    "esn-cy/omnia": "^1.7",
-    "esn/esn_accounts_api": "^1.1",
-    "tecnickcom/tcpdf": "^6.11",
-    "thenetworg/oauth2-azure": "^2.2",
+    "php": "^8.3",
     "ext-gd": "*",
     "ext-openssl": "*",
-    "ext-simplexml": "*"
+    "ext-simplexml": "*",
+    "esn-cy/omnia": "^1.9.1",
+    "esn/esn_accounts_api": "^1.1",
+    "tecnickcom/tcpdf": "^6.11"
   },
   "require-dev": {
-    "drupal/core-dev": "^10"
+    "drupal/core": "^10.3 || ^11",
+    "drupal/core-dev": "^10.3 || ^11"
   },
   "config": {
+    "sort-packages": true,
     "allow-plugins": {
       "symfony/runtime": true,
       "drupal/core-composer-scaffold": false,

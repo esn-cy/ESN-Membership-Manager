@@ -21,8 +21,8 @@ class LegalPagesTest extends MembershipManagerTestCase
     public function testCreate(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
-            OmniaSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
+            OmniaSettings::getConfigName() => [],
         ]);
 
         $container = $this->createMock(ContainerInterface::class);
@@ -38,8 +38,8 @@ class LegalPagesTest extends MembershipManagerTestCase
     public function testTosPage(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
-            OmniaSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [],
+            OmniaSettings::getConfigName() => [
                 'organisation_name' => 'ESN Cyprus',
             ],
         ]);
@@ -55,10 +55,10 @@ class LegalPagesTest extends MembershipManagerTestCase
     public function testPrivacyPage(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'pass_name' => 'ESN Pass Cyprus',
             ],
-            OmniaSettings::CONFIG_NAME => [
+            OmniaSettings::getConfigName() => [
                 'organisation_name' => 'ESN Cyprus',
             ],
         ]);

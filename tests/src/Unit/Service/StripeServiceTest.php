@@ -30,7 +30,7 @@ class StripeServiceTest extends MembershipManagerTestCase
     public function testCreateApplicationPaymentLinkFailsWhenPriceNotConfigured(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'stripe_price_esncard' => null,
             ],
         ]);
@@ -53,7 +53,7 @@ class StripeServiceTest extends MembershipManagerTestCase
     public function testCreateApplicationPaymentLinkSuccessWithProcessingFee(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'stripe_price_esncard' => 'price_card_regular',
                 'stripe_price_processing' => 'price_proc_regular',
             ],
@@ -88,7 +88,7 @@ class StripeServiceTest extends MembershipManagerTestCase
     public function testCreateApplicationPaymentLinkForEsnerFallback(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'stripe_price_esncard' => 'price_card_fallback',
                 'stripe_price_esncard_esner' => null,
                 'stripe_price_processing' => null,
@@ -121,7 +121,7 @@ class StripeServiceTest extends MembershipManagerTestCase
     public function testCreateApplicationWebhookEventThrowsWhenSecretMissing(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'stripe_webhook_secret' => null,
             ],
         ]);
@@ -147,7 +147,7 @@ class StripeServiceTest extends MembershipManagerTestCase
     public function testCreateApplicationWebhookEventSuccess(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'stripe_webhook_secret' => 'whsec_valid_123',
             ],
         ]);
@@ -176,7 +176,7 @@ class StripeServiceTest extends MembershipManagerTestCase
     public function testGetPriceAmountCalculatesCorrectTotal(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'stripe_price_esncard' => 'price_esn_15',
                 'stripe_price_processing' => 'price_fee_1_5',
             ],
@@ -211,7 +211,7 @@ class StripeServiceTest extends MembershipManagerTestCase
     public function testGetPriceAmountReturnsNullWhenEsnCardPriceNotFound(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'stripe_price_esncard' => 'price_missing',
             ],
         ]);
@@ -237,7 +237,7 @@ class StripeServiceTest extends MembershipManagerTestCase
     public function testGetPriceAmountReturnsNullWhenProcessingFeeNotFound(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [
                 'stripe_price_esncard' => 'price_card_exists',
                 'stripe_price_processing' => 'price_proc_missing',
             ],

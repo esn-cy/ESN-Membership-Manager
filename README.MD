@@ -13,7 +13,7 @@ infrastructure.
 
 ## Features
 
-- **🗂️ Membership Dashboard:** A centralized interface to filter, sort, and manage all membership applications.
+- **🗂️ Membership Dashboard:** A centralised interface to filter, sort, and manage all membership applications.
 - **✅ Interactive Review:** Streamlined workflow to approve or reject applications, including email notifications.
 - **🛡️ ID & Status Verification:** Built-in concepts to verify applicant eligibility (with manual fallback) to ensure
   only eligible members receive passes.
@@ -28,7 +28,7 @@ infrastructure.
   real-time.
 - **🔒 Secure File Access:** Role-based access control for member documents (photos, IDs), ensuring privacy and security.
 - **📂 Bulk Operations:** Efficient management of multiple records simultaneously via Views Bulk Operations.
-- **⚙️ Flexible Configuration:** Deeply customizable settings to adapt to the specific needs of your ESN section.
+- **⚙️ Flexible Configuration:** Deeply customisable settings to adapt to the specific needs of your ESN section.
 
 ### Integrations
 
@@ -86,4 +86,4 @@ services, and configure the Omnia modules.
 
 ## License
 
-This project is under the [Apache 2.0](./LICENSE) License.
+This project is under the [Apache 2.0](./LICENSE) Licence.

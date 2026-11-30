@@ -85,7 +85,7 @@ class MembershipDashboardTest extends MembershipManagerTestCase
         $this->messenger = $this->createMock(MessengerInterface::class);
 
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
         ]);
 
         $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);

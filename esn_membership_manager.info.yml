@@ -1,7 +1,7 @@
 name: 'ESN Membership Manager'
 type: module
 description: 'Provides a framework to accept applications for both Free Passes and ESNcards.'
-core_version_requirement: ^9 || ^10
+core_version_requirement: ^10.3 || ^11
 package: Custom
 dependencies:
   - esn-cy:omnia
@@ -10,4 +10,4 @@ dependencies:
   - drupal:views_bulk_operations
 configure: esn_membership_manager.settings
 
-php: 8.2
+php: 8.3

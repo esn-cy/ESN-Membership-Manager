@@ -51,8 +51,8 @@ class SettingsFormTest extends MembershipManagerTestCase
         parent::setUp();
 
         $this->configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
-            OmniaSettings::CONFIG_NAME => [],
+            MembershipSettings::getConfigName() => [],
+            OmniaSettings::getConfigName() => [],
         ]);
         $typedConfigManager = $this->createMock(TypedConfigManagerInterface::class);
         $this->weeztixService = $this->createMock(WeeztixService::class);
@@ -108,7 +108,7 @@ class SettingsFormTest extends MembershipManagerTestCase
     public function testGetEditableConfigNames(): void
     {
         $ref = new ReflectionMethod(SettingsForm::class, 'getEditableConfigNames');
-        $this->assertEquals([MembershipSettings::CONFIG_NAME], $ref->invoke($this->form));
+        $this->assertEquals([MembershipSettings::getConfigName()], $ref->invoke($this->form));
     }
 
     public function testValidateFormWithoutFiles(): void
@@ -591,8 +591,8 @@ class SettingsFormTest extends MembershipManagerTestCase
     public function testSwitchToggleGoogleMissingCredentialsInOmnia(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
-            OmniaSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [],
+            OmniaSettings::getConfigName() => [
                 'switch_google' => true,
                 'google_client_email' => '',
             ],
@@ -620,8 +620,8 @@ class SettingsFormTest extends MembershipManagerTestCase
     public function testSwitchToggleGoogleWalletMissingIssuerIdInOmnia(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
-            OmniaSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [],
+            OmniaSettings::getConfigName() => [
                 'switch_google' => true,
                 'google_client_email' => 'client@google.com',
                 'google_issuer_id' => '',
@@ -650,8 +650,8 @@ class SettingsFormTest extends MembershipManagerTestCase
     public function testSwitchToggleGoogleSuccess(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
-            OmniaSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [],
+            OmniaSettings::getConfigName() => [
                 'switch_google' => true,
                 'google_client_email' => 'client@google.com',
                 'google_issuer_id' => 'issuer_123',
@@ -696,8 +696,8 @@ class SettingsFormTest extends MembershipManagerTestCase
     public function testSwitchToggleAppleMissingTeamIdInOmnia(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
-            OmniaSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [],
+            OmniaSettings::getConfigName() => [
                 'switch_apple' => true,
                 'apple_team_id' => '',
             ],
@@ -724,8 +724,8 @@ class SettingsFormTest extends MembershipManagerTestCase
     public function testSwitchToggleAppleSuccess(): void
     {
         $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::CONFIG_NAME => [],
-            OmniaSettings::CONFIG_NAME => [
+            MembershipSettings::getConfigName() => [],
+            OmniaSettings::getConfigName() => [
                 'switch_apple' => true,
                 'apple_team_id' => 'team_123',
             ],
