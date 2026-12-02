@@ -19,6 +19,9 @@ infrastructure.
   interactive 3:4 face photo cropping, structured rejection reasons, and printable A4 ESNcard photo PDFs.
 - **👤 Member Self-Service Dashboard:** Dedicated portal where applicants can track status, fix rejected details or
   re-upload documents, pay for ESNcards, download wallet passes, and request Guest Passes.
+- **🧩 Pluggable Dashboard API:** Companion modules can contribute custom dashboard sections, sidebar navigation items,
+  overview Quick Actions, and interactive form handlers using PHP #\[DashboardSection\] attribute plugins and reusable
+  UI builders.
 - **🛡️ ID & Status Verification:** Automated online identity verification and ESNer status verification (ESN Accounts),
   with manual document upload fallback.
 - **📧 Mandatory Email & SSO Authentication:** Secure 8-digit email verification codes with optional **Sign in with

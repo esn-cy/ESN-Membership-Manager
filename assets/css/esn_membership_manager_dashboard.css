@@ -61,7 +61,7 @@
     --shadow-sm: 0 2px 4px rgb(0 0 0 / 2%);
     --transition-speed: 0.3s;
 
-    max-width: 1200px;
+    max-width: 1280px;
     margin: 0 auto;
     font-family: Lato, sans-serif;
     color: var(--text-dark);
@@ -105,6 +105,23 @@
    Layout & Structural Elements
    ========================================================================== */
 
+.esn-membership-manager-dashboard .dashboard-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 2rem;
+}
+
+.esn-membership-manager-dashboard .dashboard-main {
+    flex: 1;
+    min-width: 0;
+    container-type: inline-size;
+    container-name: dashboard-main;
+}
+
+.esn-membership-manager-dashboard .dashboard-overview {
+    scroll-margin-top: var(--dashboard-sticky-offset, 7rem);
+}
+
 .esn-membership-manager-dashboard .header {
     display: flex;
     justify-content: space-between;
@@ -116,6 +133,170 @@
     margin: 0 auto 4rem;
     padding-top: 2rem;
     border-top: 1px solid var(--border-light);
+    scroll-margin-top: var(--dashboard-sticky-offset, 7rem);
+}
+
+.esn-membership-manager-dashboard .section-description {
+    max-width: 800px;
+    margin: 0 auto 1.5rem;
+}
+
+.esn-membership-manager-dashboard .section-description p {
+    margin: 0 0 0.75rem;
+}
+
+.esn-membership-manager-dashboard .section-description p:last-child {
+    margin-bottom: 0;
+}
+
+/* ==========================================================================
+   Collapsible Sidebar Navigation
+   ========================================================================== */
+
+.esn-membership-manager-dashboard .dashboard-sidebar {
+    position: sticky;
+    top: var(--dashboard-sticky-offset, 7rem);
+    width: 230px;
+    flex-shrink: 0;
+    background-color: var(--bg-white);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: 0.75rem;
+    box-sizing: border-box;
+    transition: width var(--transition-speed) ease;
+}
+
+.esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed {
+    width: 64px;
+}
+
+.esn-membership-manager-dashboard .dashboard-sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.25rem 0.25rem 0.75rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed .dashboard-sidebar-header {
+    justify-content: center;
+}
+
+.esn-membership-manager-dashboard .dashboard-sidebar-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-label);
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed .dashboard-sidebar-title {
+    display: none;
+}
+
+.esn-membership-manager-dashboard .dashboard-sidebar-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--text-label);
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.esn-membership-manager-dashboard .dashboard-sidebar-toggle:hover {
+    background-color: var(--bg-hover);
+    color: var(--brand-primary);
+}
+
+.esn-membership-manager-dashboard .dashboard-nav-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.esn-membership-manager-dashboard .dashboard-nav-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--radius-sm);
+    color: var(--text-label);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.925rem;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.esn-membership-manager-dashboard .dashboard-nav-link:hover {
+    background-color: var(--bg-hover);
+    color: var(--brand-primary);
+}
+
+.esn-membership-manager-dashboard .dashboard-nav-link.is-active {
+    background-color: var(--brand-secondary-light);
+    color: var(--brand-primary);
+}
+
+.esn-membership-manager-dashboard .dashboard-nav-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.esn-membership-manager-dashboard .dashboard-nav-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.esn-membership-manager-dashboard .dashboard-nav-badge {
+    margin-left: auto;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--bg-icon);
+    color: var(--text-dark);
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.esn-membership-manager-dashboard .dashboard-nav-alert {
+    margin-left: auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--error-text);
+    flex-shrink: 0;
+}
+
+.esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed .dashboard-nav-link {
+    justify-content: center;
+    padding: 0.625rem;
+}
+
+.esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed .dashboard-nav-label,
+.esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed .dashboard-nav-badge {
+    display: none;
+}
+
+.esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed .dashboard-nav-alert {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    margin-left: 0;
 }
 
 /* ==========================================================================
@@ -165,9 +346,13 @@
 
 .esn-membership-manager-dashboard .stats-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.5rem;
     margin-bottom: 3rem;
+}
+
+.esn-membership-manager-dashboard .stats-grid:has(.stat-divider) {
+    grid-template-columns: minmax(160px, 1fr) minmax(270px, 1.45fr) minmax(190px, 1fr);
 }
 
 .esn-membership-manager-dashboard .stat-card,
@@ -178,6 +363,8 @@
     padding: 1.5rem;
     box-shadow: var(--shadow-sm);
     display: flex;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .esn-membership-manager-dashboard .stat-card {
@@ -186,12 +373,29 @@
 
 .esn-membership-manager-dashboard .stat-divided-card {
     flex-direction: row;
-    justify-content: space-between;
+    align-items: stretch;
+    gap: 1.25rem;
 }
 
-.esn-membership-manager-dashboard .stat-divided-card div {
+.esn-membership-manager-dashboard .stat-divided-card > div:not(.stat-divider) {
     display: flex;
     flex-direction: column;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.esn-membership-manager-dashboard .stat-divided-card:has(.stat-divider) > div:not(.stat-divider) {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.esn-membership-manager-dashboard .stat-divided-card:has(.stat-divider) .stat-header {
+    margin-bottom: 0.5rem;
+}
+
+.esn-membership-manager-dashboard .stat-divided-card:has(.stat-divider) .stat-value {
+    margin-bottom: 0;
 }
 
 .esn-membership-manager-dashboard .stat-header {
@@ -208,14 +412,28 @@
     margin-bottom: 0.25rem;
 }
 
+.esn-membership-manager-dashboard .stat-divided-card .stat-value {
+    font-size: clamp(1.2rem, 1.4vw, 1.5rem);
+    white-space: nowrap;
+}
+
 .esn-membership-manager-dashboard .stat-subtext {
     font-size: 0.875rem;
     color: var(--text-muted);
 }
 
+.esn-membership-manager-dashboard .stat-subtext:empty {
+    display: none;
+}
+
+.esn-membership-manager-dashboard .stat-divided-card:has(.stat-divider) .stat-subtext:not(:empty) {
+    margin-top: 0.25rem;
+}
+
 .esn-membership-manager-dashboard .stat-divider {
     display: flex;
-    margin: 0 1rem;
+    flex-shrink: 0;
+    margin: 0;
 }
 
 .esn-membership-manager-dashboard .stat-divider::before,
@@ -224,6 +442,39 @@
     flex: 1;
     width: 1px;
     background-color: var(--border-input);
+}
+
+@container dashboard-main (max-width: 780px) {
+    .esn-membership-manager-dashboard .stats-grid,
+    .esn-membership-manager-dashboard .stats-grid:has(.stat-divider) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .esn-membership-manager-dashboard .stats-grid:has(.stat-divider) .stat-divided-card {
+        grid-column: 1 / -1;
+    }
+}
+
+@container dashboard-main (max-width: 480px) {
+    .esn-membership-manager-dashboard .stats-grid,
+    .esn-membership-manager-dashboard .stats-grid:has(.stat-divider) {
+        grid-template-columns: 1fr;
+    }
+
+    .esn-membership-manager-dashboard .stat-divided-card {
+        flex-direction: column;
+    }
+
+    .esn-membership-manager-dashboard .stat-divider {
+        width: 100%;
+        height: 1px;
+    }
+
+    .esn-membership-manager-dashboard .stat-divider::before,
+    .esn-membership-manager-dashboard .stat-divider::after {
+        width: 100%;
+        height: 1px;
+    }
 }
 
 /* ==========================================================================
@@ -436,23 +687,58 @@
     color: var(--error-text);
 }
 
+.esn-membership-manager-dashboard .badge-info {
+    background-color: var(--brand-secondary-light);
+    color: var(--brand-secondary-dark);
+}
+
+.esn-membership-manager-dashboard .badge-info .material-symbols-outlined {
+    color: var(--brand-secondary-dark);
+}
+
+.esn-membership-manager-dashboard .document-item--no-border {
+    border-top: none;
+}
+
+.esn-membership-manager-dashboard .panel-empty {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-muted);
+}
+
+.esn-membership-manager-dashboard .panel-empty p {
+    margin: 0;
+}
+
+.esn-membership-manager-dashboard .panel-empty-icon {
+    font-size: 20px;
+    color: var(--text-muted);
+}
+
 /* ==========================================================================
    Buttons & Actions
    ========================================================================== */
 
-.esn-membership-manager-dashboard .panel-button-text {
+.esn-membership-manager-dashboard .panel-button-text,
+.esn-membership-manager-dashboard .panel-header-link {
     background: none;
     border: none;
     color: var(--brand-secondary);
     font-weight: 700;
     text-decoration: none;
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 4px;
 }
 
-.esn-membership-manager-dashboard .panel-button-text:hover {
+.esn-membership-manager-dashboard .panel-header-link .material-symbols-outlined {
+    font-size: 18px;
+}
+
+.esn-membership-manager-dashboard .panel-button-text:hover,
+.esn-membership-manager-dashboard .panel-header-link:hover {
     text-decoration: underline;
 }
 
@@ -605,6 +891,66 @@
 /* ==========================================================================
    Media Queries
    ========================================================================== */
+
+@media (width <= 768px) {
+    .esn-membership-manager-dashboard .dashboard-layout {
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .esn-membership-manager-dashboard .dashboard-sidebar,
+    .esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed {
+        position: static;
+        width: 100%;
+    }
+
+    .esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed .dashboard-sidebar-header {
+        justify-content: space-between;
+    }
+
+    .esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed .dashboard-sidebar-title {
+        display: inline;
+    }
+
+    .esn-membership-manager-dashboard .dashboard-sidebar .dashboard-sidebar-header {
+        padding-bottom: 0;
+        margin-bottom: 0;
+        border-bottom: none;
+    }
+
+    .esn-membership-manager-dashboard .dashboard-sidebar.is-open .dashboard-sidebar-header {
+        padding-bottom: 0.75rem;
+        margin-bottom: 0.5rem;
+        border-bottom: 1px solid var(--border-light);
+    }
+
+    .esn-membership-manager-dashboard .dashboard-sidebar .dashboard-nav {
+        display: none;
+    }
+
+    .esn-membership-manager-dashboard .dashboard-sidebar.is-open .dashboard-nav {
+        display: block;
+    }
+
+    .esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed .dashboard-nav-link {
+        justify-content: flex-start;
+        padding: 0.625rem 0.75rem;
+    }
+
+    .esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed .dashboard-nav-label,
+    .esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed .dashboard-nav-badge {
+        display: inline;
+    }
+
+    .esn-membership-manager-dashboard .dashboard-sidebar.is-collapsed .dashboard-nav-alert {
+        position: static;
+        margin-left: auto;
+    }
+
+    .esn-membership-manager-dashboard .dashboard-main {
+        width: 100%;
+    }
+}
 
 @media (width <= 600px) {
     .esn-membership-manager-dashboard .divided-panel-body {

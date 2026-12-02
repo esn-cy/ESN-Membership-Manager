@@ -83,3 +83,7 @@ services:
     class: Drupal\esn_membership_manager\StreamWrapper\MembershipStreamWrapper
     tags:
       - { name: stream_wrapper, scheme: membership }
+
+  plugin.manager.membership_dashboard_section:
+    class: Drupal\esn_membership_manager\Dashboard\DashboardSectionManager
+    parent: default_plugin_manager

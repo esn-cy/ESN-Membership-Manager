@@ -22,6 +22,7 @@ membership_dashboard:
       assets/css/esn_membership_manager_dashboard.css: { }
   js:
     assets/js/dashboardEdit.js: { }
+    assets/js/dashboardNav.js: { }
   dependencies:
     - core/drupal
     - core/once

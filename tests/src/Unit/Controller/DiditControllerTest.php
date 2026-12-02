@@ -72,7 +72,7 @@ class DiditControllerTest extends MembershipManagerTestCase
         $this->assertInstanceOf(DiditController::class, $controller);
     }
 
-    public function testCallbackEmptySessionId(): void
+    public function testCallbackEmptySessionID(): void
     {
         $database = $this->createMock(Connection::class);
         $database->expects($this->never())->method('update');
