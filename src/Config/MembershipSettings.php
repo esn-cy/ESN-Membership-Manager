@@ -22,17 +22,6 @@ class MembershipSettings extends SettingsBase
         return $this;
     }
 
-    public function getEstiaSwitch(): bool
-    {
-        return $this->config->get('switch_estia') ?? false;
-    }
-
-    public function setEstiaSwitch(bool $value): self
-    {
-        $this->config->set('switch_estia', $value);
-        return $this;
-    }
-
     public function getGoogleAuthenticationSwitch(): bool
     {
         return $this->config->get('switch_google_authentication') ?? false;
@@ -443,10 +432,5 @@ class MembershipSettings extends SettingsBase
     {
         $this->config->set('didit_workflow_id', $value);
         return $this;
-    }
-
-    public function save(): void
-    {
-        $this->config->save();
     }
 }

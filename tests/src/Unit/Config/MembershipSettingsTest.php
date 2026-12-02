@@ -55,7 +55,6 @@ class MembershipSettingsTest extends MembershipManagerTestCase
         $settings = new MembershipSettings($configFactory);
 
         $this->assertFalse($settings->getGuestPassSwitch());
-        $this->assertFalse($settings->getEstiaSwitch());
         $this->assertFalse($settings->getWeeztixSwitch());
         $this->assertFalse($settings->getGoogleSheetsSwitch());
         $this->assertFalse($settings->getGoogleWalletSwitch());
@@ -110,7 +109,6 @@ class MembershipSettingsTest extends MembershipManagerTestCase
         $configFactory = $this->getConfigFactoryStub([
             MembershipSettings::getConfigName() => [
                 'switch_guest_pass' => true,
-                'switch_estia' => true,
                 'switch_weeztix' => true,
                 'switch_google_sheets' => true,
                 'switch_google_wallet' => true,
@@ -155,7 +153,6 @@ class MembershipSettingsTest extends MembershipManagerTestCase
         $settings = new MembershipSettings($configFactory);
 
         $this->assertTrue($settings->getGuestPassSwitch());
-        $this->assertTrue($settings->getEstiaSwitch());
         $this->assertTrue($settings->getWeeztixSwitch());
         $this->assertTrue($settings->getGoogleSheetsSwitch());
         $this->assertTrue($settings->getGoogleWalletSwitch());
@@ -211,7 +208,6 @@ class MembershipSettingsTest extends MembershipManagerTestCase
 
         $setExpected = [
             ['switch_guest_pass', true],
-            ['switch_estia', true],
             ['switch_weeztix', true],
             ['switch_google_sheets', true],
             ['switch_google_wallet', true],
@@ -272,7 +268,6 @@ class MembershipSettingsTest extends MembershipManagerTestCase
         $settings = new MembershipSettings($configFactory, true);
 
         $this->assertSame($settings, $settings->setGuestPassSwitch(true));
-        $this->assertSame($settings, $settings->setEstiaSwitch(true));
         $this->assertSame($settings, $settings->setWeeztixSwitch(true));
         $this->assertSame($settings, $settings->setGoogleSheetsSwitch(true));
         $this->assertSame($settings, $settings->setGoogleWalletSwitch(true));

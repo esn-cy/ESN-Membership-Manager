@@ -109,19 +109,6 @@ class SettingsForm extends ConfigFormBase
             '#default_value' => $membershipSettings->getGuestPassSwitch(),
         ];
 
-        if ($this->moduleHandler->moduleExists('estia_housing')) {
-            $form['switches']['omnia_modules'] = [
-                '#type' => 'fieldset',
-                '#title' => $this->t('Omnia Module Integrations'),
-            ];
-
-            $form['switches']['omnia_modules']['switch_estia'] = [
-                '#type' => 'checkbox',
-                '#title' => $this->t('Enable Estia Housing'),
-                '#default_value' => $membershipSettings->getEstiaSwitch(),
-            ];
-        }
-
         $form['switches']['authentication'] = [
             '#type' => 'fieldset',
             '#title' => $this->t('Third-party Authentication'),
@@ -636,7 +623,6 @@ class SettingsForm extends ConfigFormBase
 
         $membershipSettings
             ->setGuestPassSwitch($form_state->getValue('switch_guest_pass'))
-            ->setEstiaSwitch($this->moduleHandler->moduleExists('estia_housing') && $form_state->getValue('switch_estia'))
             ->setWeeztixSwitch($form_state->getValue('switch_weeztix'))
             ->setGoogleAuthenticationSwitch($form_state->getValue('switch_google_authentication'))
             ->setAppleAuthenticationSwitch($form_state->getValue('switch_apple_authentication'))

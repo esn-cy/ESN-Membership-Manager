@@ -399,7 +399,6 @@ class SettingsFormTest extends MembershipManagerTestCase
         $formState = new FormState();
         $formState->setValues([
             'switch_guest_pass' => true,
-            'switch_estia' => true,
             'switch_weeztix' => true,
             'switch_google_authentication' => true,
             'switch_apple_authentication' => true,
@@ -441,8 +440,6 @@ class SettingsFormTest extends MembershipManagerTestCase
         $formState->set('apple_certificate_string_p12', 'dummy_p12_content');
         $formState->set('apple_certificate_string_pem', 'dummy_pem_content');
 
-        $this->moduleHandler->method('moduleExists')->with('estia_housing')->willReturn(true);
-
         $this->messenger->expects($this->exactly(2))
             ->method('addStatus');
 
@@ -455,7 +452,6 @@ class SettingsFormTest extends MembershipManagerTestCase
         $formState = new FormState();
         $formState->setValues([
             'switch_guest_pass' => false,
-            'switch_estia' => true,
             'switch_weeztix' => false,
             'switch_google_authentication' => false,
             'switch_apple_authentication' => false,
@@ -495,8 +491,6 @@ class SettingsFormTest extends MembershipManagerTestCase
             'guest_pass_special_interval_period' => '',
         ]);
 
-        $this->moduleHandler->method('moduleExists')->with('estia_housing')->willReturn(false);
-
         $this->messenger->expects($this->once())
             ->method('addStatus')
             ->with($this->matchesString('The configuration options have been saved.'));
@@ -510,7 +504,6 @@ class SettingsFormTest extends MembershipManagerTestCase
         $formState = new FormState();
         $formState->setValues([
             'switch_guest_pass' => false,
-            'switch_estia' => false,
             'switch_weeztix' => false,
             'switch_google_authentication' => false,
             'switch_apple_authentication' => false,

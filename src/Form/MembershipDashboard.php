@@ -1098,16 +1098,6 @@ class MembershipDashboard extends AuthenticatedFormBase
             ];
         }
 
-        if ($isApproved && $this->membershipSettings->getEstiaSwitch()) {
-            $form['estia_section'] = [
-                '#type' => 'container',
-                '#attributes' => [
-                    'class' => ['section'],
-                    'id' => 'estia',
-                ],
-            ];
-        }
-
         return $form;
     }
 

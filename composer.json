@@ -44,7 +44,8 @@
   },
   "require-dev": {
     "drupal/core": "^10.3 || ^11",
-    "drupal/core-dev": "^10.3 || ^11"
+    "drupal/core-dev": "^10.3 || ^11",
+    "esn-cy/omnia-dev": "^1.1"
   },
   "config": {
     "sort-packages": true,
