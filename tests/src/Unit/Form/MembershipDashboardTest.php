@@ -205,20 +205,20 @@ class MembershipDashboardTest extends MembershipManagerTestCase
     /**
      * @throws EntityStorageException
      */
-    public function testSubmitPersonalFieldsWhenApprovedIdentity(): void
+    public function testsubmitPersonalInfoWhenApprovedIdentity(): void
     {
         $form = [];
         $formState = new FormState();
         $formState->set('is_approved_identity', true);
 
         $this->applicationStorage->expects($this->never())->method('getByEmailAddress');
-        $this->form->submitPersonalFields($form, $formState);
+        $this->form->submitPersonalInfo($form, $formState);
     }
 
     /**
      * @throws EntityStorageException
      */
-    public function testSubmitPersonalFieldsWhenNoApplication(): void
+    public function testsubmitPersonalInfoWhenNoApplication(): void
     {
         $form = [];
         $formState = new FormState();
@@ -229,13 +229,13 @@ class MembershipDashboardTest extends MembershipManagerTestCase
             ->with('unknown@example.com')
             ->willReturn(null);
 
-        $this->form->submitPersonalFields($form, $formState);
+        $this->form->submitPersonalInfo($form, $formState);
     }
 
     /**
      * @throws EntityStorageException
      */
-    public function testSubmitPersonalFieldsWithChanges(): void
+    public function testsubmitPersonalInfoWithChanges(): void
     {
         $form = [];
         $formState = new FormState();
@@ -269,13 +269,13 @@ class MembershipDashboardTest extends MembershipManagerTestCase
             ->method('addStatus')
             ->with($this->matchesString('Your personal information has been updated.'));
 
-        $this->form->submitPersonalFields($form, $formState);
+        $this->form->submitPersonalInfo($form, $formState);
     }
 
     /**
      * @throws EntityStorageException
      */
-    public function testSubmitPersonalFieldsWithoutChanges(): void
+    public function testsubmitPersonalInfoWithoutChanges(): void
     {
         $form = [];
         $formState = new FormState();
@@ -305,7 +305,7 @@ class MembershipDashboardTest extends MembershipManagerTestCase
 
         $this->messenger->expects($this->never())->method('addStatus');
 
-        $this->form->submitPersonalFields($form, $formState);
+        $this->form->submitPersonalInfo($form, $formState);
     }
 
     /**

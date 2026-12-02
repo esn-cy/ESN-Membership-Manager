@@ -627,7 +627,7 @@ class MembershipDashboard extends AuthenticatedFormBase
         ];
 
         if ($application->isPending()) {
-            if ($isApprovedStatus) {
+            if ($isPendingStatus) {
                 $markup = '
                     <span class="badge badge-warning">
                         <span class="material-symbols-outlined">schedule</span> 
@@ -655,7 +655,7 @@ class MembershipDashboard extends AuthenticatedFormBase
                     ',
             ];
         } elseif ($application->isRejected()) {
-            if ($isApprovedStatus) {
+            if ($isPendingStatus) {
                 $form['application_section']['mobility_info']['status_badge'] = [
                     '#markup' => '
                         <span class="badge badge-warning">
@@ -755,7 +755,7 @@ class MembershipDashboard extends AuthenticatedFormBase
                     </span>
                  ';
                 }
-                $form['application_section']['mobility_info']['status_badge'] = [
+                $form['application_section']['esncard_photo']['status_badge'] = [
                     '#markup' => $markup
                 ];
             } elseif ($application->isApproved()) {
@@ -946,7 +946,7 @@ class MembershipDashboard extends AuthenticatedFormBase
 
             $form['guest_section']['description'] = [
                 '#markup' => Markup::create('
-                    <p style="max-width: 800px;margin: auto;">Guest Passes allow you to invite visiting friends and family to exclusive mobility events, helping us ensure a safe and organized experience for everyone.</p>
+                    <p style="max-width: 800px;margin: auto;">Guest Passes allow you to invite visiting friends and family to exclusive mobility events, helping us ensure a safe and organised experience for everyone.</p>
                     <p style="max-width: 800px;margin: auto auto 1.5rem;">Approved guests will get a special digital pass to add to their mobile wallet. Please note that Guest Passes expire 7 days after approval.
                      At the event, your guest must arrive at the venue together with you (the person who invited them). They must also bring a valid ID, as ID checks will be strictly enforced at the entrance.</p>
                 '),
@@ -1091,7 +1091,7 @@ class MembershipDashboard extends AuthenticatedFormBase
                 '#type' => 'submit',
                 '#value' => 'Send Request',
                 '#submit' => ['::submitGuestPassRequest'],
-                '#element_validate' => ['::validateGuestPassRequest'],
+                '#validate' => ['::validateGuestPassRequest'],
                 '#attributes' => [
                     'class' => ['panel-button', 'main-button'],
                 ],
@@ -1129,7 +1129,7 @@ class MembershipDashboard extends AuthenticatedFormBase
      * @throws EntityStorageException
      * @noinspection PhpUnusedParameterInspection
      */
-    public function submitPersonalFields(array &$form, FormStateInterface $form_state): void
+    public function submitPersonalInfo(array &$form, FormStateInterface $form_state): void
     {
         if ($form_state->get('is_approved_identity')) return;
 
