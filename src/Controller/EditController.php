@@ -43,7 +43,7 @@ class EditController extends ControllerBase
         FileService                   $fileService,
         Connection                    $database,
         GoogleService                 $googleService,
-        AppleService $appleService,
+        AppleService                  $appleService,
         LoggerChannelFactoryInterface $loggerFactory,
     )
     {

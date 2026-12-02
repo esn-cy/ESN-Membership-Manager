@@ -50,7 +50,7 @@ class ApproveApplication extends ActionBase implements ContainerFactoryPluginInt
         ConfigFactoryInterface        $configFactory,
         Connection                    $database,
         StripeService                 $stripeService,
-        EmailService $emailService,
+        EmailService                  $emailService,
         WeeztixService                $weeztixService,
         LoggerChannelFactoryInterface $loggerFactory
     )

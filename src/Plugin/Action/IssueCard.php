@@ -34,7 +34,7 @@ class IssueCard extends ActionBase implements ContainerFactoryPluginInterface
 
     public function __construct(
         array                         $configuration, $plugin_id, $plugin_definition,
-        EmailService $emailService,
+        EmailService                  $emailService,
         LoggerChannelFactoryInterface $loggerFactory
     )
     {

@@ -12,7 +12,8 @@ class Status
         string $status,
         string $category = '',
         string $issue = ''
-    ) {
+    )
+    {
         $this->status = $status;
         $this->category = $category;
         $this->issue = $issue;

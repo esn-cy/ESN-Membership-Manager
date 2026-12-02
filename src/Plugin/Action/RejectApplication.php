@@ -34,7 +34,7 @@ class RejectApplication extends ActionBase implements ContainerFactoryPluginInte
 
     public function __construct(
         array                         $configuration, $plugin_id, $plugin_definition,
-        EmailService $emailService,
+        EmailService                  $emailService,
         LoggerChannelFactoryInterface $loggerFactory
     )
     {

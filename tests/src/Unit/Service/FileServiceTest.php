@@ -15,7 +15,7 @@ use Drupal\Tests\esn_membership_manager\Unit\MembershipManagerTestCase;
  */
 class FileServiceTest extends MembershipManagerTestCase
 {
-    public function testCreateApplicationFileWithApplicationId(): void
+    public function testCreateApplicationFileWithApplicationID(): void
     {
         $fileService = $this->getMockBuilder(FileService::class)
             ->disableOriginalConstructor()
@@ -37,7 +37,7 @@ class FileServiceTest extends MembershipManagerTestCase
         $this->assertEquals('42', $result);
     }
 
-    public function testCreateApplicationFileWithoutApplicationId(): void
+    public function testCreateApplicationFileWithoutApplicationID(): void
     {
         $fileService = $this->getMockBuilder(FileService::class)
             ->disableOriginalConstructor()
@@ -59,7 +59,7 @@ class FileServiceTest extends MembershipManagerTestCase
         $this->assertNull($result);
     }
 
-    public function testSaveApplicationFileWithApplicationId(): void
+    public function testSaveApplicationFileWithApplicationID(): void
     {
         $fileService = $this->getMockBuilder(FileService::class)
             ->disableOriginalConstructor()
@@ -79,7 +79,7 @@ class FileServiceTest extends MembershipManagerTestCase
         $this->assertTrue($result);
     }
 
-    public function testSaveApplicationFileWithoutApplicationId(): void
+    public function testSaveApplicationFileWithoutApplicationID(): void
     {
         $fileService = $this->getMockBuilder(FileService::class)
             ->disableOriginalConstructor()
@@ -99,7 +99,7 @@ class FileServiceTest extends MembershipManagerTestCase
         $this->assertFalse($result);
     }
 
-    public function testDeleteApplicationFileWithApplicationId(): void
+    public function testDeleteApplicationFileWithApplicationID(): void
     {
         $fileService = $this->getMockBuilder(FileService::class)
             ->disableOriginalConstructor()
@@ -119,7 +119,7 @@ class FileServiceTest extends MembershipManagerTestCase
         $this->assertTrue($result);
     }
 
-    public function testDeleteApplicationFileWithoutApplicationId(): void
+    public function testDeleteApplicationFileWithoutApplicationID(): void
     {
         $fileService = $this->getMockBuilder(FileService::class)
             ->disableOriginalConstructor()

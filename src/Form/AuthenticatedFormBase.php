@@ -54,10 +54,10 @@ abstract class AuthenticatedFormBase extends FormBase
         EntityTypeManagerInterface    $entityTypeManager,
         ClientInterface               $httpClient,
         ConfigFactoryInterface        $configFactory,
-        Settings     $settings,
+        Settings                      $settings,
         ModuleHandlerInterface        $moduleHandler,
         GoogleService                 $googleService,
-        AppleService $appleService,
+        AppleService                  $appleService,
         LoggerChannelFactoryInterface $loggerFactory,
     )
     {

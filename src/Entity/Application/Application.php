@@ -194,7 +194,8 @@ class Application extends EnumBackedEntityBase implements ApplicationInterface
         $statuses = ApprovalStatuses::getStatuses($rawStatus);
         return array_filter($statuses, function ($status) {
             return !empty($status->category) || !empty($status->issue);
-        });    }
+        });
+    }
 
     /**
      * {@inheritdoc}

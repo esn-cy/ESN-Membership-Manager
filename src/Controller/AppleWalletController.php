@@ -43,12 +43,12 @@ class AppleWalletController extends ControllerBase
      * @throws PluginNotFoundException
      */
     public function __construct(
-        AppleService   $appleService,
+        AppleService                  $appleService,
         EntityTypeManagerInterface    $entityTypeManager,
         Connection                    $database,
         ConfigFactoryInterface        $configFactory,
         Settings                      $settings,
-        FloodInterface $flood,
+        FloodInterface                $flood,
         LoggerChannelFactoryInterface $loggerFactory
     )
     {

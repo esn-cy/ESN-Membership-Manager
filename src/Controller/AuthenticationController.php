@@ -34,8 +34,8 @@ class AuthenticationController extends ControllerBase
     public function __construct(
         Connection                    $database,
         EntityTypeManagerInterface    $entityTypeManager,
-        FloodInterface $flood,
-        EmailService   $emailService,
+        FloodInterface                $flood,
+        EmailService                  $emailService,
         LoggerChannelFactoryInterface $loggerFactory,
     )
     {

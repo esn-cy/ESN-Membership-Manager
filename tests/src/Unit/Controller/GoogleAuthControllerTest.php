@@ -107,8 +107,8 @@ class GoogleAuthControllerTest extends MembershipManagerTestCase
      */
     public function testGetClientIDAndSecret(): void
     {
-        $methodId = new ReflectionMethod($this->controller, 'getClientID');
-        $this->assertEquals('', $methodId->invoke($this->controller));
+        $methodID = new ReflectionMethod($this->controller, 'getClientID');
+        $this->assertEquals('', $methodID->invoke($this->controller));
 
         $methodSecret = new ReflectionMethod($this->controller, 'getClientSecret');
         $this->assertEquals('', $methodSecret->invoke($this->controller));
@@ -131,7 +131,7 @@ class GoogleAuthControllerTest extends MembershipManagerTestCase
             $this->getLoggerFactoryMock()
         );
 
-        $this->assertEquals('test_client_id_123', $methodId->invoke($controller));
+        $this->assertEquals('test_client_id_123', $methodID->invoke($controller));
         $this->assertEquals('test_client_secret_456', $methodSecret->invoke($controller));
     }
 

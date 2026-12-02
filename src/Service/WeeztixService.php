@@ -24,7 +24,7 @@ class WeeztixService
         ConfigFactoryInterface        $configFactory,
         ClientInterface               $httpClient,
         StateInterface                $state,
-        TimeInterface $time,
+        TimeInterface                 $time,
         LoggerChannelFactoryInterface $loggerFactory,
     )
     {

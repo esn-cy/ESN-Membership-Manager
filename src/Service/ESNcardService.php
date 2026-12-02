@@ -40,7 +40,7 @@ class ESNcardService
         EntityTypeManagerInterface    $entityTypeManager,
         LoggerChannelFactoryInterface $loggerFactory,
         StripeService                 $stripeService,
-        EmailService $emailService,
+        EmailService                  $emailService,
         WeeztixService                $weeztixService,
         GoogleService                 $googleService,
     )

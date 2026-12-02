@@ -124,8 +124,8 @@ class AppleAuthControllerTest extends MembershipManagerTestCase
      */
     public function testGetClientID(): void
     {
-        $methodId = new ReflectionMethod($this->controller, 'getClientID');
-        $this->assertEquals('', $methodId->invoke($this->controller));
+        $methodID = new ReflectionMethod($this->controller, 'getClientID');
+        $this->assertEquals('', $methodID->invoke($this->controller));
 
         $config = $this->createMock(ImmutableConfig::class);
         $config->method('get')->willReturnMap([
@@ -147,7 +147,7 @@ class AppleAuthControllerTest extends MembershipManagerTestCase
             $this->getLoggerFactoryMock()
         );
 
-        $this->assertEquals('test_apple_client_id_123', $methodId->invoke($controller));
+        $this->assertEquals('test_apple_client_id_123', $methodID->invoke($controller));
     }
 
     /**

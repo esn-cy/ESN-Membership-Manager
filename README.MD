@@ -27,10 +27,10 @@ infrastructure.
 - **📧 Mandatory Email & SSO Authentication:** Secure 8-digit email verification codes with optional **Sign in with
   Google** and **Sign in with Apple**.
 - **🎟️ Three-Tier Pass System:**
-  - **ESNcard:** Standard paid physical card with digital wallet representations and ESNer price differentiation.
-  - **Free Pass:** Unique 32-character digital token (e.g., ESN Cyprus Pass) for verified members at local events.
-  - **Guest Pass:** Single-use, 7-day digital passes allowing verified members to invite friends and family, with
-    configurable instant and special-mobility limits.
+    - **ESNcard:** Standard paid physical card with digital wallet representations and ESNer price differentiation.
+    - **Free Pass:** Unique 32-character digital token (e.g., ESN Cyprus Pass) for verified members at local events.
+    - **Guest Pass:** Single-use, 7-day digital passes allowing verified members to invite friends and family, with
+      configurable instant and special-mobility limits.
 - **🔄 ESNcard Inventory & Backlog Management:** Transactional card assignment that automatically queues paid
   applications when stock runs out, alerts administrators, and fulfills backlogged orders as soon as new cards are
   added.

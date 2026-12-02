@@ -36,7 +36,7 @@ class BlacklistApplication extends ActionBase implements ContainerFactoryPluginI
 
     public function __construct(
         array                         $configuration, $plugin_id, $plugin_definition,
-        EmailService $emailService,
+        EmailService                  $emailService,
         LoggerChannelFactoryInterface $loggerFactory,
         StripeService                 $stripeService
     )

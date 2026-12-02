@@ -14,8 +14,8 @@ use Drupal\Tests\esn_membership_manager\Unit\MembershipManagerTestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * @covers \Drupal\esn_membership_manager\Page\AboutPage
- * @uses   \Drupal\esn_membership_manager\Config\MembershipSettings
+ * @covers       \Drupal\esn_membership_manager\Page\AboutPage
+ * @uses         \Drupal\esn_membership_manager\Config\MembershipSettings
  * @group esn_membership_manager
  * @noinspection PhpUnnecessaryFullyQualifiedNameInspection
  */

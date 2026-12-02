@@ -39,7 +39,7 @@ class ApproveGuestPass extends ActionBase implements ContainerFactoryPluginInter
     public function __construct(
         array                         $configuration, $plugin_id, $plugin_definition,
         ConfigFactoryInterface        $configFactory,
-        EmailService $emailService,
+        EmailService                  $emailService,
         LoggerChannelFactoryInterface $loggerFactory
     )
     {

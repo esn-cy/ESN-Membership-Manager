@@ -60,11 +60,11 @@ class ApplicationForm extends AuthenticatedFormBase
         ClientInterface               $httpClient,
         FileService                   $fileService,
         EmailService                  $emailService,
-        Settings     $settings,
+        Settings                      $settings,
         ModuleHandlerInterface        $moduleHandler,
         ActionManager                 $actionManager,
         GoogleService                 $googleService,
-        AppleService $appleService,
+        AppleService                  $appleService,
         DiditService                  $diditService,
         LoggerChannelFactoryInterface $loggerFactory,
     )
