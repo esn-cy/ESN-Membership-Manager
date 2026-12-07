@@ -5,6 +5,7 @@ namespace Drupal\esn_membership_manager\Plugin\Action;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Action\ActionBase;
+use Drupal\Core\Action\Attribute\Action;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Datetime\DrupalDateTime;
@@ -12,6 +13,7 @@ use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Drupal\esn_membership_manager\Config\MembershipSettings;
 use Drupal\esn_membership_manager\Entity\Application\ApplicationField;
@@ -28,14 +30,13 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Approves an application and creates a Stripe payment link.
- *
- * @Action(
- *   id = "esn_membership_manager_approve",
- *   label = @Translation("Approve Application"),
- *   type = "system",
- *   confirm = TRUE
- * )
  */
+#[Action(
+    id: 'esn_membership_manager_approve',
+    label: new TranslatableMarkup('Approve Application'),
+    category: new TranslatableMarkup('ESN Membership Manager'),
+    type: 'membership_application',
+)]
 class ApproveApplication extends ActionBase implements ContainerFactoryPluginInterface
 {
     protected MembershipSettings $membershipSettings;

@@ -5,6 +5,7 @@ namespace Drupal\esn_membership_manager\Plugin\Action;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Action\ActionBase;
+use Drupal\Core\Action\Attribute\Action;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Datetime\DrupalDateTime;
 use Drupal\Core\Lock\LockBackendInterface;
@@ -12,6 +13,7 @@ use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\esn_membership_manager\Entity\Application\ApplicationField;
 use Drupal\esn_membership_manager\Entity\Application\ApplicationInterface;
 use Drupal\esn_membership_manager\Service\ESNcardService;
@@ -22,14 +24,13 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Marks an application as paid.
- *
- * @Action(
- *   id = "esn_membership_manager_mark_paid",
- *   label = @Translation("Mark Application as Paid"),
- *   type = "system",
- *   confirm = TRUE
- * )
  */
+#[Action(
+    id: 'esn_membership_manager_mark_paid',
+    label: new TranslatableMarkup('Mark Application as Paid'),
+    category: new TranslatableMarkup('ESN Membership Manager'),
+    type: 'membership_application',
+)]
 class MarkApplicationAsPaid extends ActionBase implements ContainerFactoryPluginInterface
 {
     protected Connection $database;

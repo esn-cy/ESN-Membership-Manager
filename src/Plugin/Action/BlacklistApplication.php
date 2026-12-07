@@ -5,10 +5,12 @@ namespace Drupal\esn_membership_manager\Plugin\Action;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Action\ActionBase;
+use Drupal\Core\Action\Attribute\Action;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\esn_membership_manager\Entity\Application\ApplicationField;
 use Drupal\esn_membership_manager\Entity\Application\ApplicationInterface;
 use Drupal\esn_membership_manager\Mail\BlacklistEmail;
@@ -20,14 +22,13 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Blacklists an Application.
- *
- * @Action(
- *   id = "esn_membership_manager_blacklist",
- *   label = @Translation("Blacklist Application"),
- *   type = "system",
- *   confirm = TRUE
- * )
  */
+#[Action(
+    id: 'esn_membership_manager_blacklist',
+    label: new TranslatableMarkup('Blacklist Application'),
+    category: new TranslatableMarkup('ESN Membership Manager'),
+    type: 'membership_application',
+)]
 class BlacklistApplication extends ActionBase implements ContainerFactoryPluginInterface
 {
     protected EmailService $emailService;

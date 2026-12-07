@@ -5,12 +5,14 @@ namespace Drupal\esn_membership_manager\Plugin\Action;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Action\ActionBase;
+use Drupal\Core\Action\Attribute\Action;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Datetime\DrupalDateTime;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Drupal\esn_membership_manager\Config\MembershipSettings;
 use Drupal\esn_membership_manager\Entity\GuestPass\GuestPassField;
@@ -22,14 +24,13 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Approves a Guest Pass.
- *
- * @Action(
- *   id = "esn_membership_manager_approve_guest",
- *   label = @Translation("Approve Guest Pass"),
- *   type = "system",
- *   confirm = TRUE
- * )
  */
+#[Action(
+    id: 'esn_membership_manager_approve_guest',
+    label: new TranslatableMarkup('Approve Guest Pass'),
+    category: new TranslatableMarkup('ESN Membership Manager'),
+    type: 'membership_guest',
+)]
 class ApproveGuestPass extends ActionBase implements ContainerFactoryPluginInterface
 {
     protected MembershipSettings $membershipSettings;

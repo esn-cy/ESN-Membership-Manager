@@ -98,8 +98,7 @@ Once installed and after configuring shared credentials in **Omnia Settings**, c
 - **[ESN Accounts API](https://github.com/esn/esn_accounts_api):** `^1.1`
 - **[TCPDF](https://github.com/tecnickcom/TCPDF):** `^6.11`
 - **[Drupal Core](https://www.drupal.org/):** `^10.3 || ^11`
-- **[Views Bulk Operations](https://www.drupal.org/project/views_bulk_operations)** &
-  **[Simple OAuth](https://www.drupal.org/project/simple_oauth)** (for mobile Scanner OAuth2 authentication)
+- **[Simple OAuth](https://www.drupal.org/project/simple_oauth)** (for mobile Scanner OAuth2 authentication)
 
 *For the complete and exhaustive list of dependencies, please refer to the `composer.json` file.*
 

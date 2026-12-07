@@ -1,4 +1,4 @@
-<?php
+<?php /** @noinspection PhpUnused */
 
 use Drupal\Component\Plugin\Exception\InvalidPluginDefinitionException;
 use Drupal\Component\Plugin\Exception\PluginNotFoundException;
@@ -400,5 +400,32 @@ function esn_membership_manager_update_3100(): void
                 'refresh_token' => ['status' => TRUE, 'description' => ''],
             ]
         ])->save();
+    }
+}
+
+/**
+ * Remove unused system.action config entities.
+ *
+ * @throws EntityStorageException
+ * @throws InvalidPluginDefinitionException
+ * @throws PluginNotFoundException
+ */
+function esn_membership_manager_update_3401(): void
+{
+    $actionStorage = Drupal::entityTypeManager()->getStorage('action');
+    $actionIDs = [
+        'esn_membership_manager_approve',
+        'esn_membership_manager_approve_guest',
+        'esn_membership_manager_blacklist',
+        'esn_membership_manager_delete',
+        'esn_membership_manager_deliver',
+        'esn_membership_manager_issue',
+        'esn_membership_manager_mark_paid',
+        'esn_membership_manager_reject',
+    ];
+
+    $actions = $actionStorage->loadMultiple($actionIDs);
+    if (!empty($actions)) {
+        $actionStorage->delete($actions);
     }
 }

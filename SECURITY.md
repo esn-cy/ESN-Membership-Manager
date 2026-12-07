@@ -73,6 +73,6 @@ Vulnerabilities in ESN Membership Manager's codebase, including:
 - Vulnerabilities in **[Omnia](https://github.com/esn-cy/omnia)** — please report these via
   [Omnia's Security Advisories](https://github.com/esn-cy/omnia/security/advisories/new).
 - Vulnerabilities in third-party libraries or services (e.g., `tecnickcom/tcpdf`, `esn/esn_accounts_api`,
-  `drupal/views_bulk_operations`, `drupal/simple_oauth`, Stripe, Didit, Weeztix) — please report these upstream to the
+  `drupal/simple_oauth`, Stripe, Didit, Weeztix) — please report these upstream to the
   respective maintainers, though feel free to notify us if ESN Membership Manager's usage is directly impacted.
 - Issues resulting from misconfigured server environments or exposed credentials outside the module's control.

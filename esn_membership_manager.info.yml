@@ -7,7 +7,6 @@ dependencies:
   - esn-cy:omnia
   - drupal:file
   - drupal:datetime
-  - drupal:views_bulk_operations
 configure: esn_membership_manager.settings
 
 php: 8.3
