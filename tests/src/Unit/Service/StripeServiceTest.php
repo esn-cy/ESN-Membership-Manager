@@ -22,244 +22,237 @@ use Symfony\Component\HttpFoundation\Request;
  * @group esn_membership_manager
  * @noinspection PhpUnnecessaryFullyQualifiedNameInspection
  */
-class StripeServiceTest extends MembershipManagerTestCase
-{
-    /**
-     * @throws Exception
-     */
-    public function testCreateApplicationPaymentLinkFailsWhenPriceNotConfigured(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'stripe_price_esncard' => null,
-            ],
-        ]);
+class StripeServiceTest extends MembershipManagerTestCase {
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('error')
-            ->with('Stripe Price ID for ESNcard is not configured.');
-        $loggerFactory = $this->getLoggerFactoryMock($logger);
+  /**
+   * @throws Exception
+   */
+  public function testCreateApplicationPaymentLinkFailsWhenPriceNotConfigured(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'stripe_price_esncard' => NULL,
+      ],
+    ]);
 
-        $service = new StripeService($configFactory, $loggerFactory);
-        $result = $service->createApplicationPaymentLink(123, false);
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('error')
+      ->with('Stripe Price ID for ESNcard is not configured.');
+    $loggerFactory = $this->getLoggerFactoryMock($logger);
 
-        $this->assertNull($result);
-    }
+    $service = new StripeService($configFactory, $loggerFactory);
+    $result = $service->createApplicationPaymentLink(123, FALSE);
 
-    /**
-     * @throws Exception
-     */
-    public function testCreateApplicationPaymentLinkSuccessWithProcessingFee(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'stripe_price_esncard' => 'price_card_regular',
-                'stripe_price_processing' => 'price_proc_regular',
-            ],
-        ]);
-        $loggerFactory = $this->getLoggerFactoryMock();
+    $this->assertNull($result);
+  }
 
-        $mockPaymentLink = new PaymentLink('plink_test123');
+  /**
+   * @throws Exception
+   */
+  public function testCreateApplicationPaymentLinkSuccessWithProcessingFee(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'stripe_price_esncard' => 'price_card_regular',
+        'stripe_price_processing' => 'price_proc_regular',
+      ],
+    ]);
+    $loggerFactory = $this->getLoggerFactoryMock();
 
-        $service = $this->getMockBuilder(StripeService::class)
-            ->setConstructorArgs([$configFactory, $loggerFactory])
-            ->onlyMethods(['createPaymentLink'])
-            ->getMock();
+    $mockPaymentLink = new PaymentLink('plink_test123');
 
-        $service->expects($this->once())
-            ->method('createPaymentLink')
-            ->with(
-                [
-                    ['price' => 'price_card_regular', 'quantity' => 1],
-                    ['price' => 'price_proc_regular', 'quantity' => 1],
-                ],
-                ['application_id' => '456']
-            )
-            ->willReturn($mockPaymentLink);
+    $service = $this->getMockBuilder(StripeService::class)
+      ->setConstructorArgs([$configFactory, $loggerFactory])
+      ->onlyMethods(['createPaymentLink'])
+      ->getMock();
 
-        $result = $service->createApplicationPaymentLink(456, false);
-        $this->assertSame($mockPaymentLink, $result);
-    }
+    $service->expects($this->once())
+      ->method('createPaymentLink')
+      ->with(
+        [
+          ['price' => 'price_card_regular', 'quantity' => 1],
+          ['price' => 'price_proc_regular', 'quantity' => 1],
+        ],
+        ['application_id' => '456'],
+      )
+      ->willReturn($mockPaymentLink);
 
-    /**
-     * @throws Exception
-     */
-    public function testCreateApplicationPaymentLinkForEsnerFallback(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'stripe_price_esncard' => 'price_card_fallback',
-                'stripe_price_esncard_esner' => null,
-                'stripe_price_processing' => null,
-                'stripe_price_processing_esner' => null,
-            ],
-        ]);
-        $loggerFactory = $this->getLoggerFactoryMock();
+    $result = $service->createApplicationPaymentLink(456, FALSE);
+    $this->assertSame($mockPaymentLink, $result);
+  }
 
-        $mockPaymentLink = new PaymentLink('plink_esner');
+  /**
+   * @throws Exception
+   */
+  public function testCreateApplicationPaymentLinkForEsnerFallback(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'stripe_price_esncard' => 'price_card_fallback',
+        'stripe_price_esncard_esner' => NULL,
+        'stripe_price_processing' => NULL,
+        'stripe_price_processing_esner' => NULL,
+      ],
+    ]);
+    $loggerFactory = $this->getLoggerFactoryMock();
 
-        $service = $this->getMockBuilder(StripeService::class)
-            ->setConstructorArgs([$configFactory, $loggerFactory])
-            ->onlyMethods(['createPaymentLink'])
-            ->getMock();
+    $mockPaymentLink = new PaymentLink('plink_esner');
 
-        $service->expects($this->once())
-            ->method('createPaymentLink')
-            ->with(
-                [
-                    ['price' => 'price_card_fallback', 'quantity' => 1],
-                ],
-                ['application_id' => '789']
-            )
-            ->willReturn($mockPaymentLink);
+    $service = $this->getMockBuilder(StripeService::class)
+      ->setConstructorArgs([$configFactory, $loggerFactory])
+      ->onlyMethods(['createPaymentLink'])
+      ->getMock();
 
-        $result = $service->createApplicationPaymentLink('789', true);
-        $this->assertSame($mockPaymentLink, $result);
-    }
+    $service->expects($this->once())
+      ->method('createPaymentLink')
+      ->with(
+        [
+          ['price' => 'price_card_fallback', 'quantity' => 1],
+        ],
+        ['application_id' => '789'],
+      )
+      ->willReturn($mockPaymentLink);
 
-    public function testCreateApplicationWebhookEventThrowsWhenSecretMissing(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'stripe_webhook_secret' => null,
-            ],
-        ]);
+    $result = $service->createApplicationPaymentLink('789', TRUE);
+    $this->assertSame($mockPaymentLink, $result);
+  }
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('error')
-            ->with('Stripe Webhook Key not set in the module configuration.');
-        $loggerFactory = $this->getLoggerFactoryMock($logger);
+  public function testCreateApplicationWebhookEventThrowsWhenSecretMissing(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'stripe_webhook_secret' => NULL,
+      ],
+    ]);
 
-        $service = new StripeService($configFactory, $loggerFactory);
-        $request = new Request();
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('error')
+      ->with('Stripe Webhook Key not set in the module configuration.');
+    $loggerFactory = $this->getLoggerFactoryMock($logger);
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Stripe Webhook Key not set in the module configuration.');
+    $service = new StripeService($configFactory, $loggerFactory);
+    $request = new Request();
 
-        $service->createApplicationWebhookEvent($request);
-    }
+    $this->expectException(Exception::class);
+    $this->expectExceptionMessage('Stripe Webhook Key not set in the module configuration.');
 
-    /**
-     * @throws Exception
-     */
-    public function testCreateApplicationWebhookEventSuccess(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'stripe_webhook_secret' => 'whsec_valid_123',
-            ],
-        ]);
-        $loggerFactory = $this->getLoggerFactoryMock();
+    $service->createApplicationWebhookEvent($request);
+  }
 
-        $service = $this->getMockBuilder(StripeService::class)
-            ->setConstructorArgs([$configFactory, $loggerFactory])
-            ->onlyMethods(['createWebhookEvent'])
-            ->getMock();
+  /**
+   * @throws Exception
+   */
+  public function testCreateApplicationWebhookEventSuccess(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'stripe_webhook_secret' => 'whsec_valid_123',
+      ],
+    ]);
+    $loggerFactory = $this->getLoggerFactoryMock();
 
-        $request = new Request([], [], [], [], [], [], '{"type": "checkout.session.completed"}');
-        $expectedEvent = new Event('evt_123');
+    $service = $this->getMockBuilder(StripeService::class)
+      ->setConstructorArgs([$configFactory, $loggerFactory])
+      ->onlyMethods(['createWebhookEvent'])
+      ->getMock();
 
-        $service->expects($this->once())
-            ->method('createWebhookEvent')
-            ->with($request, 'whsec_valid_123')
-            ->willReturn($expectedEvent);
+    $request = new Request([], [], [], [], [], [], '{"type": "checkout.session.completed"}');
+    $expectedEvent = new Event('evt_123');
 
-        $result = $service->createApplicationWebhookEvent($request);
-        $this->assertSame($expectedEvent, $result);
-    }
+    $service->expects($this->once())
+      ->method('createWebhookEvent')
+      ->with($request, 'whsec_valid_123')
+      ->willReturn($expectedEvent);
 
-    /**
-     * @throws Exception
-     */
-    public function testGetPriceAmountCalculatesCorrectTotal(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'stripe_price_esncard' => 'price_esn_15',
-                'stripe_price_processing' => 'price_fee_1_5',
-            ],
-        ]);
-        $loggerFactory = $this->getLoggerFactoryMock();
+    $result = $service->createApplicationWebhookEvent($request);
+    $this->assertSame($expectedEvent, $result);
+  }
 
-        $service = $this->getMockBuilder(StripeService::class)
-            ->setConstructorArgs([$configFactory, $loggerFactory])
-            ->onlyMethods(['getPrice'])
-            ->getMock();
+  /**
+   * @throws Exception
+   */
+  public function testGetPriceAmountCalculatesCorrectTotal(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'stripe_price_esncard' => 'price_esn_15',
+        'stripe_price_processing' => 'price_fee_1_5',
+      ],
+    ]);
+    $loggerFactory = $this->getLoggerFactoryMock();
 
-        $esnPrice = new Price('price_esn_15');
-        $esnPrice->unit_amount = 1500;
+    $service = $this->getMockBuilder(StripeService::class)
+      ->setConstructorArgs([$configFactory, $loggerFactory])
+      ->onlyMethods(['getPrice'])
+      ->getMock();
 
-        $procPrice = new Price('price_fee_1_5');
-        $procPrice->unit_amount = 150;
+    $esnPrice = new Price('price_esn_15');
+    $esnPrice->unit_amount = 1500;
 
-        $service->expects($this->exactly(2))
-            ->method('getPrice')
-            ->willReturnMap([
-                ['price_esn_15', $esnPrice],
-                ['price_fee_1_5', $procPrice],
-            ]);
+    $procPrice = new Price('price_fee_1_5');
+    $procPrice->unit_amount = 150;
 
-        $amount = $service->getPriceAmount(false);
-        $this->assertEquals(16.5, $amount);
-    }
+    $service->expects($this->exactly(2))
+      ->method('getPrice')
+      ->willReturnMap([
+        ['price_esn_15', $esnPrice],
+        ['price_fee_1_5', $procPrice],
+      ]);
 
-    /**
-     * @throws Exception
-     */
-    public function testGetPriceAmountReturnsNullWhenEsnCardPriceNotFound(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'stripe_price_esncard' => 'price_missing',
-            ],
-        ]);
-        $loggerFactory = $this->getLoggerFactoryMock();
+    $amount = $service->getPriceAmount(FALSE);
+    $this->assertEquals(16.5, $amount);
+  }
 
-        $service = $this->getMockBuilder(StripeService::class)
-            ->setConstructorArgs([$configFactory, $loggerFactory])
-            ->onlyMethods(['getPrice'])
-            ->getMock();
+  /**
+   * @throws Exception
+   */
+  public function testGetPriceAmountReturnsNullWhenEsnCardPriceNotFound(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'stripe_price_esncard' => 'price_missing',
+      ],
+    ]);
+    $loggerFactory = $this->getLoggerFactoryMock();
 
-        $service->expects($this->once())
-            ->method('getPrice')
-            ->with('price_missing')
-            ->willReturn(null);
+    $service = $this->getMockBuilder(StripeService::class)
+      ->setConstructorArgs([$configFactory, $loggerFactory])
+      ->onlyMethods(['getPrice'])
+      ->getMock();
 
-        $amount = $service->getPriceAmount(false);
-        $this->assertNull($amount);
-    }
+    $service->expects($this->once())
+      ->method('getPrice')
+      ->with('price_missing')
+      ->willReturn(NULL);
 
-    /**
-     * @throws Exception
-     */
-    public function testGetPriceAmountReturnsNullWhenProcessingFeeNotFound(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'stripe_price_esncard' => 'price_card_exists',
-                'stripe_price_processing' => 'price_proc_missing',
-            ],
-        ]);
-        $loggerFactory = $this->getLoggerFactoryMock();
+    $amount = $service->getPriceAmount(FALSE);
+    $this->assertNull($amount);
+  }
 
-        $service = $this->getMockBuilder(StripeService::class)
-            ->setConstructorArgs([$configFactory, $loggerFactory])
-            ->onlyMethods(['getPrice'])
-            ->getMock();
+  /**
+   * @throws Exception
+   */
+  public function testGetPriceAmountReturnsNullWhenProcessingFeeNotFound(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'stripe_price_esncard' => 'price_card_exists',
+        'stripe_price_processing' => 'price_proc_missing',
+      ],
+    ]);
+    $loggerFactory = $this->getLoggerFactoryMock();
 
-        $esnPrice = new Price('price_card_exists');
-        $esnPrice->unit_amount = 1000;
+    $service = $this->getMockBuilder(StripeService::class)
+      ->setConstructorArgs([$configFactory, $loggerFactory])
+      ->onlyMethods(['getPrice'])
+      ->getMock();
 
-        $service->expects($this->exactly(2))
-            ->method('getPrice')
-            ->willReturnMap([
-                ['price_card_exists', $esnPrice],
-                ['price_proc_missing', null],
-            ]);
+    $esnPrice = new Price('price_card_exists');
+    $esnPrice->unit_amount = 1000;
 
-        $amount = $service->getPriceAmount(false);
-        $this->assertNull($amount);
-    }
+    $service->expects($this->exactly(2))
+      ->method('getPrice')
+      ->willReturnMap([
+        ['price_card_exists', $esnPrice],
+        ['price_proc_missing', NULL],
+      ]);
+
+    $amount = $service->getPriceAmount(FALSE);
+    $this->assertNull($amount);
+  }
+
 }

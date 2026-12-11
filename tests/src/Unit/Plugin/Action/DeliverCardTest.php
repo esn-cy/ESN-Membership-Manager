@@ -20,113 +20,108 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * @covers \Drupal\esn_membership_manager\Plugin\Action\DeliverCard
  * @group esn_membership_manager
  */
-class DeliverCardTest extends MembershipManagerTestCase
-{
-    public function testCreateInstantiatesActionFromContainer(): void
-    {
-        $container = $this->createMock(ContainerInterface::class);
-        $container->method('get')
-            ->with('logger.factory')
-            ->willReturn($this->getLoggerFactoryMock());
+class DeliverCardTest extends MembershipManagerTestCase {
 
-        $action = DeliverCard::create($container, [], 'esn_membership_manager_deliver', []);
-        $this->assertInstanceOf(DeliverCard::class, $action);
-    }
+  public function testCreateInstantiatesActionFromContainer(): void {
+    $container = $this->createMock(ContainerInterface::class);
+    $container->method('get')
+      ->with('logger.factory')
+      ->willReturn($this->getLoggerFactoryMock());
 
-    /**
-     * @throws Exception
-     */
-    public function testExecuteWithEmptyApplicationDoesNothing(): void
-    {
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->never())->method('warning');
+    $action = DeliverCard::create($container, [], 'esn_membership_manager_deliver', []);
+    $this->assertInstanceOf(DeliverCard::class, $action);
+  }
 
-        $action = new DeliverCard([], 'deliver_id', [], $this->getLoggerFactoryMock($logger));
-        $action->execute();
-        $this->assertTrue(true);
-    }
+  /**
+   * @throws Exception
+   */
+  public function testExecuteWithEmptyApplicationDoesNothing(): void {
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->never())->method('warning');
 
-    public function testExecuteThrowsWhenStatusCannotBeApplied(): void
-    {
-        $app = $this->createMock(ApplicationInterface::class);
-        $app->method('id')->willReturn('456');
-        $app->method('addApprovalStatus')
-            ->with(ApprovalStatuses::Delivered)
-            ->willReturn('This status has been applied out of order.');
+    $action = new DeliverCard([], 'deliver_id', [], $this->getLoggerFactoryMock($logger));
+    $action->execute();
+    $this->assertTrue(TRUE);
+  }
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('warning')
-            ->with('Application @id cannot be marked as delivered. @issues.', [
-                '@id' => '456',
-                '@issues' => 'This status has been applied out of order.',
-            ]);
+  public function testExecuteThrowsWhenStatusCannotBeApplied(): void {
+    $app = $this->createMock(ApplicationInterface::class);
+    $app->method('id')->willReturn('456');
+    $app->method('addApprovalStatus')
+      ->with(ApprovalStatuses::Delivered)
+      ->willReturn('This status has been applied out of order.');
 
-        $action = new DeliverCard([], 'deliver_id', [], $this->getLoggerFactoryMock($logger));
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('warning')
+      ->with('Application @id cannot be marked as delivered. @issues.', [
+        '@id' => '456',
+        '@issues' => 'This status has been applied out of order.',
+      ]);
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('This status cannot be applied.');
+    $action = new DeliverCard([], 'deliver_id', [], $this->getLoggerFactoryMock($logger));
 
-        $action->execute($app);
-    }
+    $this->expectException(Exception::class);
+    $this->expectExceptionMessage('This status cannot be applied.');
 
-    /**
-     * @throws Exception
-     */
-    public function testExecuteSuccess(): void
-    {
-        $app = $this->createMock(ApplicationInterface::class);
-        $app->method('id')->willReturn('789');
-        $app->method('addApprovalStatus')->with(ApprovalStatuses::Delivered)->willReturn(true);
-        $app->expects($this->once())->method('save');
+    $action->execute($app);
+  }
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('notice')
-            ->with('Delivered application @id', ['@id' => '789']);
+  /**
+   * @throws Exception
+   */
+  public function testExecuteSuccess(): void {
+    $app = $this->createMock(ApplicationInterface::class);
+    $app->method('id')->willReturn('789');
+    $app->method('addApprovalStatus')->with(ApprovalStatuses::Delivered)->willReturn(TRUE);
+    $app->expects($this->once())->method('save');
 
-        $action = new DeliverCard([], 'deliver_id', [], $this->getLoggerFactoryMock($logger));
-        $action->execute($app);
-    }
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('notice')
+      ->with('Delivered application @id', ['@id' => '789']);
 
-    public function testExecuteHandlesSaveException(): void
-    {
-        $app = $this->createMock(ApplicationInterface::class);
-        $app->method('id')->willReturn('789');
-        $app->method('addApprovalStatus')->with(ApprovalStatuses::Delivered)->willReturn(true);
-        $app->method('save')->willThrowException(new Exception('Write failure'));
+    $action = new DeliverCard([], 'deliver_id', [], $this->getLoggerFactoryMock($logger));
+    $action->execute($app);
+  }
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('error')
-            ->with('Unable to mark card as delivered @id: @message', [
-                '@id' => '789',
-                '@message' => 'Write failure',
-            ]);
+  public function testExecuteHandlesSaveException(): void {
+    $app = $this->createMock(ApplicationInterface::class);
+    $app->method('id')->willReturn('789');
+    $app->method('addApprovalStatus')->with(ApprovalStatuses::Delivered)->willReturn(TRUE);
+    $app->method('save')->willThrowException(new Exception('Write failure'));
 
-        $action = new DeliverCard([], 'deliver_id', [], $this->getLoggerFactoryMock($logger));
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('error')
+      ->with('Unable to mark card as delivered @id: @message', [
+        '@id' => '789',
+        '@message' => 'Write failure',
+      ]);
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Failed to complete delivery process');
+    $action = new DeliverCard([], 'deliver_id', [], $this->getLoggerFactoryMock($logger));
 
-        $action->execute($app);
-    }
+    $this->expectException(Exception::class);
+    $this->expectExceptionMessage('Failed to complete delivery process');
 
-    public function testAccess(): void
-    {
-        $action = new DeliverCard([], 'deliver_id', [], $this->getLoggerFactoryMock());
+    $action->execute($app);
+  }
 
-        $accountWithPerm = $this->createMock(AccountInterface::class);
-        $accountWithPerm->method('hasPermission')->with('deliver cards')->willReturn(true);
+  public function testAccess(): void {
+    $action = new DeliverCard([], 'deliver_id', [], $this->getLoggerFactoryMock());
 
-        $accountWithoutPerm = $this->createMock(AccountInterface::class);
-        $accountWithoutPerm->method('hasPermission')->with('deliver cards')->willReturn(false);
+    $accountWithPerm = $this->createMock(AccountInterface::class);
+    $accountWithPerm->method('hasPermission')->with('deliver cards')->willReturn(TRUE);
 
-        $this->assertTrue($action->access(null, $accountWithPerm));
-        $this->assertFalse($action->access(null, $accountWithoutPerm));
+    $accountWithoutPerm = $this->createMock(AccountInterface::class);
+    $accountWithoutPerm->method('hasPermission')->with('deliver cards')->willReturn(FALSE);
 
-        $result = $action->access(null, $accountWithPerm, true);
-        $this->assertInstanceOf(AccessResultInterface::class, $result);
-        $this->assertTrue($result->isAllowed());
-    }
+    $this->assertTrue($action->access(NULL, $accountWithPerm));
+    $this->assertFalse($action->access(NULL, $accountWithoutPerm));
+
+    $result = $action->access(NULL, $accountWithPerm, TRUE);
+    $this->assertInstanceOf(AccessResultInterface::class, $result);
+    $this->assertTrue($result->isAllowed());
+  }
+
 }

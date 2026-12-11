@@ -25,377 +25,374 @@ use Symfony\Component\HttpFoundation\Request;
  * @uses   \Drupal\esn_membership_manager\Utility\Nationalities
  * @group esn_membership_manager
  */
-class DiditControllerTest extends MembershipManagerTestCase
-{
-    private ModuleHandlerInterface $moduleHandler;
+class DiditControllerTest extends MembershipManagerTestCase {
 
-    protected function setUp(): void
-    {
-        parent::setUp();
+  private ModuleHandlerInterface $moduleHandler;
 
-        $projectRoot = dirname(__DIR__, 4);
-        $module = $this->createMock(Extension::class);
-        $module->method('getPath')->willReturn($projectRoot);
+  protected function setUp(): void {
+    parent::setUp();
 
-        $this->moduleHandler = $this->createMock(ModuleHandlerInterface::class);
-        $this->moduleHandler->method('getModule')
-            ->with('esn_membership_manager')
-            ->willReturn($module);
-        $this->container->set('module_handler', $this->moduleHandler);
+    $projectRoot = dirname(__DIR__, 4);
+    $module = $this->createMock(Extension::class);
+    $module->method('getPath')->willReturn($projectRoot);
 
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $urlGenerator->method('generateFromRoute')
-            ->willReturnCallback(fn($name) => '/dummy/' . $name);
-        $this->container->set('url_generator', $urlGenerator);
-    }
+    $this->moduleHandler = $this->createMock(ModuleHandlerInterface::class);
+    $this->moduleHandler->method('getModule')
+      ->with('esn_membership_manager')
+      ->willReturn($module);
+    $this->container->set('module_handler', $this->moduleHandler);
 
-    public function testCreate(): void
-    {
-        $database = $this->createMock(Connection::class);
-        $diditService = $this->createMock(DiditService::class);
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $loggerFactory = $this->getLoggerFactoryMock($logger);
+    $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
+    $urlGenerator->method('generateFromRoute')
+      ->willReturnCallback(fn($name) => '/dummy/' . $name);
+    $this->container->set('url_generator', $urlGenerator);
+  }
 
-        $container = $this->createMock(ContainerInterface::class);
-        $container->method('get')
-            ->willReturnCallback(function ($id) use ($database, $diditService, $loggerFactory) {
-                return match ($id) {
-                    'database' => $database,
-                    'esn_membership_manager.didit_service' => $diditService,
-                    'logger.factory' => $loggerFactory,
-                    'module_handler' => $this->moduleHandler,
-                    default => null,
-                };
-            });
+  public function testCreate(): void {
+    $database = $this->createMock(Connection::class);
+    $diditService = $this->createMock(DiditService::class);
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $loggerFactory = $this->getLoggerFactoryMock($logger);
 
-        $controller = DiditController::create($container);
-        $this->assertInstanceOf(DiditController::class, $controller);
-    }
+    $container = $this->createMock(ContainerInterface::class);
+    $container->method('get')
+      ->willReturnCallback(function ($id) use ($database, $diditService, $loggerFactory) {
+        return match ($id) {
+          'database' => $database,
+          'esn_membership_manager.didit_service' => $diditService,
+          'logger.factory' => $loggerFactory,
+          'module_handler' => $this->moduleHandler,
+          default => NULL,
+        };
+      });
 
-    public function testCallbackEmptySessionID(): void
-    {
-        $database = $this->createMock(Connection::class);
-        $database->expects($this->never())->method('update');
+    $controller = DiditController::create($container);
+    $this->assertInstanceOf(DiditController::class, $controller);
+  }
 
-        $diditService = $this->createMock(DiditService::class);
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('warning')
-            ->with('Didit ID Verification failed. Session ID not present in query parameters.');
-        $loggerFactory = $this->getLoggerFactoryMock($logger);
+  public function testCallbackEmptySessionID(): void {
+    $database = $this->createMock(Connection::class);
+    $database->expects($this->never())->method('update');
 
-        $controller = new DiditController($database, $diditService, $loggerFactory);
-        $request = new Request();
+    $diditService = $this->createMock(DiditService::class);
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('warning')
+      ->with('Didit ID Verification failed. Session ID not present in query parameters.');
+    $loggerFactory = $this->getLoggerFactoryMock($logger);
 
-        $response = $controller->callback($request);
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-        $this->assertEquals('/dummy/esn_membership_manager.apply', $response->getTargetUrl());
-    }
+    $controller = new DiditController($database, $diditService, $loggerFactory);
+    $request = new Request();
 
-    public function testCallbackApplicationNotFound(): void
-    {
-        $database = $this->createMock(Connection::class);
-        $select = $this->createMock(SelectInterface::class);
-        $stmt = $this->createMock(StatementInterface::class);
-        $stmt->method('fetchAssoc')->willReturn(false);
-        $select->method('fields')->willReturnSelf();
-        $select->method('condition')->willReturnSelf();
-        $select->method('execute')->willReturn($stmt);
-        $database->method('select')->willReturn($select);
+    $response = $controller->callback($request);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+    $this->assertEquals('/dummy/esn_membership_manager.apply', $response->getTargetUrl());
+  }
 
-        $update = $this->createMock(Update::class);
-        $update->method('fields')->with(['didit_status' => 'Failed'])->willReturnSelf();
-        $update->method('condition')->willReturnSelf();
-        $update->expects($this->once())->method('execute');
-        $database->method('update')->willReturn($update);
+  public function testCallbackApplicationNotFound(): void {
+    $database = $this->createMock(Connection::class);
+    $select = $this->createMock(SelectInterface::class);
+    $stmt = $this->createMock(StatementInterface::class);
+    $stmt->method('fetchAssoc')->willReturn(FALSE);
+    $select->method('fields')->willReturnSelf();
+    $select->method('condition')->willReturnSelf();
+    $select->method('execute')->willReturn($stmt);
+    $database->method('select')->willReturn($select);
 
-        $diditService = $this->createMock(DiditService::class);
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())->method('warning');
-        $loggerFactory = $this->getLoggerFactoryMock($logger);
+    $update = $this->createMock(Update::class);
+    $update->method('fields')->with(['didit_status' => 'Failed'])->willReturnSelf();
+    $update->method('condition')->willReturnSelf();
+    $update->expects($this->once())->method('execute');
+    $database->method('update')->willReturn($update);
 
-        $controller = new DiditController($database, $diditService, $loggerFactory);
-        $request = new Request(['verificationSessionId' => 'sess_123']);
+    $diditService = $this->createMock(DiditService::class);
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())->method('warning');
+    $loggerFactory = $this->getLoggerFactoryMock($logger);
 
-        $response = $controller->callback($request);
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-    }
+    $controller = new DiditController($database, $diditService, $loggerFactory);
+    $request = new Request(['verificationSessionId' => 'sess_123']);
 
-    public function testCallbackGetSessionEmpty(): void
-    {
-        $database = $this->createMock(Connection::class);
-        $select = $this->createMock(SelectInterface::class);
-        $stmt = $this->createMock(StatementInterface::class);
-        $stmt->method('fetchAssoc')->willReturn(['id' => 1, 'didit_session_id' => 'sess_123']);
-        $select->method('fields')->willReturnSelf();
-        $select->method('condition')->willReturnSelf();
-        $select->method('execute')->willReturn($stmt);
-        $database->method('select')->willReturn($select);
+    $response = $controller->callback($request);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+  }
 
-        $update = $this->createMock(Update::class);
-        $update->method('fields')->with(['didit_status' => 'Failed'])->willReturnSelf();
-        $update->method('condition')->willReturnSelf();
-        $update->expects($this->once())->method('execute');
-        $database->method('update')->willReturn($update);
+  public function testCallbackGetSessionEmpty(): void {
+    $database = $this->createMock(Connection::class);
+    $select = $this->createMock(SelectInterface::class);
+    $stmt = $this->createMock(StatementInterface::class);
+    $stmt->method('fetchAssoc')->willReturn(['id' => 1, 'didit_session_id' => 'sess_123']);
+    $select->method('fields')->willReturnSelf();
+    $select->method('condition')->willReturnSelf();
+    $select->method('execute')->willReturn($stmt);
+    $database->method('select')->willReturn($select);
 
-        $diditService = $this->createMock(DiditService::class);
-        $diditService->expects($this->once())
-            ->method('getSession')
-            ->with('sess_123')
-            ->willReturn(null);
+    $update = $this->createMock(Update::class);
+    $update->method('fields')->with(['didit_status' => 'Failed'])->willReturnSelf();
+    $update->method('condition')->willReturnSelf();
+    $update->expects($this->once())->method('execute');
+    $database->method('update')->willReturn($update);
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())->method('warning');
-        $loggerFactory = $this->getLoggerFactoryMock($logger);
+    $diditService = $this->createMock(DiditService::class);
+    $diditService->expects($this->once())
+      ->method('getSession')
+      ->with('sess_123')
+      ->willReturn(NULL);
 
-        $controller = new DiditController($database, $diditService, $loggerFactory);
-        $request = new Request(['verificationSessionId' => 'sess_123']);
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())->method('warning');
+    $loggerFactory = $this->getLoggerFactoryMock($logger);
 
-        $response = $controller->callback($request);
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-    }
+    $controller = new DiditController($database, $diditService, $loggerFactory);
+    $request = new Request(['verificationSessionId' => 'sess_123']);
 
-    public function testCallbackSuccessApprovedWithGBRNationality(): void
-    {
-        $database = $this->createMock(Connection::class);
-        $select = $this->createMock(SelectInterface::class);
-        $stmt = $this->createMock(StatementInterface::class);
-        $stmt->method('fetchAssoc')->willReturn(['id' => 1, 'didit_session_id' => 'sess_123']);
-        $select->method('fields')->willReturnSelf();
-        $select->method('condition')->willReturnSelf();
-        $select->method('execute')->willReturn($stmt);
-        $database->method('select')->willReturn($select);
+    $response = $controller->callback($request);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+  }
 
-        $update = $this->createMock(Update::class);
-        $update->expects($this->once())
-            ->method('fields')
-            ->with([
-                'didit_status' => 'Approved',
-                'id_name' => 'John',
-                'id_surname' => 'Doe',
-                'id_nationality' => 'British',
-                'id_dob' => '2000-01-01',
-            ])
-            ->willReturnSelf();
-        $update->method('condition')->willReturnSelf();
-        $update->expects($this->once())->method('execute');
-        $database->method('update')->willReturn($update);
+  public function testCallbackSuccessApprovedWithGBRNationality(): void {
+    $database = $this->createMock(Connection::class);
+    $select = $this->createMock(SelectInterface::class);
+    $stmt = $this->createMock(StatementInterface::class);
+    $stmt->method('fetchAssoc')->willReturn(['id' => 1, 'didit_session_id' => 'sess_123']);
+    $select->method('fields')->willReturnSelf();
+    $select->method('condition')->willReturnSelf();
+    $select->method('execute')->willReturn($stmt);
+    $database->method('select')->willReturn($select);
 
-        $diditService = $this->createMock(DiditService::class);
-        $diditService->expects($this->once())
-            ->method('getSession')
-            ->with('sess_123')
-            ->willReturn([
-                'status' => 'Approved',
-                'id_verifications' => [
-                    [
-                        'nationality' => 'GBR',
-                        'first_name' => 'John',
-                        'last_name' => 'Doe',
-                        'date_of_birth' => '2000-01-01',
-                    ],
-                ],
-            ]);
+    $update = $this->createMock(Update::class);
+    $update->expects($this->once())
+      ->method('fields')
+      ->with([
+        'didit_status' => 'Approved',
+        'id_name' => 'John',
+        'id_surname' => 'Doe',
+        'id_nationality' => 'British',
+        'id_dob' => '2000-01-01',
+      ])
+      ->willReturnSelf();
+    $update->method('condition')->willReturnSelf();
+    $update->expects($this->once())->method('execute');
+    $database->method('update')->willReturn($update);
 
-        $loggerFactory = $this->getLoggerFactoryMock();
+    $diditService = $this->createMock(DiditService::class);
+    $diditService->expects($this->once())
+      ->method('getSession')
+      ->with('sess_123')
+      ->willReturn([
+        'status' => 'Approved',
+        'id_verifications' => [
+          [
+            'nationality' => 'GBR',
+            'first_name' => 'John',
+            'last_name' => 'Doe',
+            'date_of_birth' => '2000-01-01',
+          ],
+        ],
+      ]);
 
-        $controller = new DiditController($database, $diditService, $loggerFactory);
-        $request = new Request(['verificationSessionId' => 'sess_123']);
+    $loggerFactory = $this->getLoggerFactoryMock();
 
-        $response = $controller->callback($request);
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-        $this->assertEquals('/dummy/esn_membership_manager.apply', $response->getTargetUrl());
-    }
+    $controller = new DiditController($database, $diditService, $loggerFactory);
+    $request = new Request(['verificationSessionId' => 'sess_123']);
 
-    public function testCallbackSuccessNonApprovedStatus(): void
-    {
-        $database = $this->createMock(Connection::class);
-        $select = $this->createMock(SelectInterface::class);
-        $stmt = $this->createMock(StatementInterface::class);
-        $stmt->method('fetchAssoc')->willReturn(['id' => 1, 'didit_session_id' => 'sess_123']);
-        $select->method('fields')->willReturnSelf();
-        $select->method('condition')->willReturnSelf();
-        $select->method('execute')->willReturn($stmt);
-        $database->method('select')->willReturn($select);
+    $response = $controller->callback($request);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+    $this->assertEquals('/dummy/esn_membership_manager.apply', $response->getTargetUrl());
+  }
 
-        $update = $this->createMock(Update::class);
-        $update->expects($this->once())
-            ->method('fields')
-            ->with(['didit_status' => 'Pending'])
-            ->willReturnSelf();
-        $update->method('condition')->willReturnSelf();
-        $update->expects($this->once())->method('execute');
-        $database->method('update')->willReturn($update);
+  public function testCallbackSuccessNonApprovedStatus(): void {
+    $database = $this->createMock(Connection::class);
+    $select = $this->createMock(SelectInterface::class);
+    $stmt = $this->createMock(StatementInterface::class);
+    $stmt->method('fetchAssoc')->willReturn(['id' => 1, 'didit_session_id' => 'sess_123']);
+    $select->method('fields')->willReturnSelf();
+    $select->method('condition')->willReturnSelf();
+    $select->method('execute')->willReturn($stmt);
+    $database->method('select')->willReturn($select);
 
-        $diditService = $this->createMock(DiditService::class);
-        $diditService->expects($this->once())
-            ->method('getSession')
-            ->with('sess_123')
-            ->willReturn(['status' => 'Pending']);
+    $update = $this->createMock(Update::class);
+    $update->expects($this->once())
+      ->method('fields')
+      ->with(['didit_status' => 'Pending'])
+      ->willReturnSelf();
+    $update->method('condition')->willReturnSelf();
+    $update->expects($this->once())->method('execute');
+    $database->method('update')->willReturn($update);
 
-        $loggerFactory = $this->getLoggerFactoryMock();
+    $diditService = $this->createMock(DiditService::class);
+    $diditService->expects($this->once())
+      ->method('getSession')
+      ->with('sess_123')
+      ->willReturn(['status' => 'Pending']);
 
-        $controller = new DiditController($database, $diditService, $loggerFactory);
-        $request = new Request(['verificationSessionId' => 'sess_123']);
+    $loggerFactory = $this->getLoggerFactoryMock();
 
-        $response = $controller->callback($request);
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-    }
+    $controller = new DiditController($database, $diditService, $loggerFactory);
+    $request = new Request(['verificationSessionId' => 'sess_123']);
 
-    public function testCallbackSelectException(): void
-    {
-        $database = $this->createMock(Connection::class);
-        $select = $this->createMock(SelectInterface::class);
-        $select->method('fields')->willReturnSelf();
-        $select->method('condition')->willReturnSelf();
-        $select->method('execute')->willThrowException(new Exception('Database down'));
-        $database->method('select')->willReturn($select);
+    $response = $controller->callback($request);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+  }
 
-        $update = $this->createMock(Update::class);
-        $update->method('fields')->with(['didit_status' => 'Failed'])->willReturnSelf();
-        $update->method('condition')->willReturnSelf();
-        $update->expects($this->once())->method('execute');
-        $database->method('update')->willReturn($update);
+  public function testCallbackSelectException(): void {
+    $database = $this->createMock(Connection::class);
+    $select = $this->createMock(SelectInterface::class);
+    $select->method('fields')->willReturnSelf();
+    $select->method('condition')->willReturnSelf();
+    $select->method('execute')->willThrowException(new Exception('Database down'));
+    $database->method('select')->willReturn($select);
 
-        $diditService = $this->createMock(DiditService::class);
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('warning')
-            ->with(
-                'Didit ID Verification failed. @error',
-                ['@error' => 'Unable to retrieve applications. Database down']
-            );
-        $loggerFactory = $this->getLoggerFactoryMock($logger);
+    $update = $this->createMock(Update::class);
+    $update->method('fields')->with(['didit_status' => 'Failed'])->willReturnSelf();
+    $update->method('condition')->willReturnSelf();
+    $update->expects($this->once())->method('execute');
+    $database->method('update')->willReturn($update);
 
-        $controller = new DiditController($database, $diditService, $loggerFactory);
-        $request = new Request(['verificationSessionId' => 'sess_err']);
+    $diditService = $this->createMock(DiditService::class);
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('warning')
+      ->with(
+        'Didit ID Verification failed. @error',
+        ['@error' => 'Unable to retrieve applications. Database down'],
+      );
+    $loggerFactory = $this->getLoggerFactoryMock($logger);
 
-        $response = $controller->callback($request);
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-    }
+    $controller = new DiditController($database, $diditService, $loggerFactory);
+    $request = new Request(['verificationSessionId' => 'sess_err']);
 
-    public function testCallbackUpdateException(): void
-    {
-        $database = $this->createMock(Connection::class);
-        $select = $this->createMock(SelectInterface::class);
-        $stmt = $this->createMock(StatementInterface::class);
-        $stmt->method('fetchAssoc')->willReturn(['id' => 1, 'didit_session_id' => 'sess_123']);
-        $select->method('fields')->willReturnSelf();
-        $select->method('condition')->willReturnSelf();
-        $select->method('execute')->willReturn($stmt);
-        $database->method('select')->willReturn($select);
+    $response = $controller->callback($request);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+  }
 
-        $updateNormal = $this->createMock(Update::class);
-        $updateNormal->method('fields')->willReturnSelf();
-        $updateNormal->method('condition')->willReturnSelf();
-        $updateNormal->method('execute')->willThrowException(new Exception('Lock timeout'));
+  public function testCallbackUpdateException(): void {
+    $database = $this->createMock(Connection::class);
+    $select = $this->createMock(SelectInterface::class);
+    $stmt = $this->createMock(StatementInterface::class);
+    $stmt->method('fetchAssoc')->willReturn(['id' => 1, 'didit_session_id' => 'sess_123']);
+    $select->method('fields')->willReturnSelf();
+    $select->method('condition')->willReturnSelf();
+    $select->method('execute')->willReturn($stmt);
+    $database->method('select')->willReturn($select);
 
-        $updateFailed = $this->createMock(Update::class);
-        $updateFailed->method('fields')->with(['didit_status' => 'Failed'])->willReturnSelf();
-        $updateFailed->method('condition')->willReturnSelf();
-        $updateFailed->expects($this->once())->method('execute');
+    $updateNormal = $this->createMock(Update::class);
+    $updateNormal->method('fields')->willReturnSelf();
+    $updateNormal->method('condition')->willReturnSelf();
+    $updateNormal->method('execute')->willThrowException(new Exception('Lock timeout'));
 
-        $database->method('update')->willReturnOnConsecutiveCalls($updateNormal, $updateFailed);
+    $updateFailed = $this->createMock(Update::class);
+    $updateFailed->method('fields')->with(['didit_status' => 'Failed'])->willReturnSelf();
+    $updateFailed->method('condition')->willReturnSelf();
+    $updateFailed->expects($this->once())->method('execute');
 
-        $diditService = $this->createMock(DiditService::class);
-        $diditService->method('getSession')->willReturn(['status' => 'Declined', 'id_verifications' => [[
-            'nationality' => 'SHN',
-            'first_name' => 'Jane',
-            'last_name' => 'Smith',
-            'date_of_birth' => '1999-09-09',
-        ]]]);
+    $database->method('update')->willReturnOnConsecutiveCalls($updateNormal, $updateFailed);
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('warning')
-            ->with(
-                'Didit ID Verification failed. @error',
-                ['@error' => 'Unable to get update application status. Lock timeout']
-            );
-        $loggerFactory = $this->getLoggerFactoryMock($logger);
+    $diditService = $this->createMock(DiditService::class);
+    $diditService->method('getSession')->willReturn([
+      'status' => 'Declined',
+      'id_verifications' => [
+        [
+          'nationality' => 'SHN',
+          'first_name' => 'Jane',
+          'last_name' => 'Smith',
+          'date_of_birth' => '1999-09-09',
+        ],
+      ],
+    ]);
 
-        $controller = new DiditController($database, $diditService, $loggerFactory);
-        $request = new Request(['verificationSessionId' => 'sess_123']);
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('warning')
+      ->with(
+        'Didit ID Verification failed. @error',
+        ['@error' => 'Unable to get update application status. Lock timeout'],
+      );
+    $loggerFactory = $this->getLoggerFactoryMock($logger);
 
-        $response = $controller->callback($request);
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-    }
+    $controller = new DiditController($database, $diditService, $loggerFactory);
+    $request = new Request(['verificationSessionId' => 'sess_123']);
 
-    public function testSetFailedStatusUpdateExceptionLogsError(): void
-    {
-        $database = $this->createMock(Connection::class);
-        $select = $this->createMock(SelectInterface::class);
-        $stmt = $this->createMock(StatementInterface::class);
-        $stmt->method('fetchAssoc')->willReturn(false);
-        $select->method('fields')->willReturnSelf();
-        $select->method('condition')->willReturnSelf();
-        $select->method('execute')->willReturn($stmt);
-        $database->method('select')->willReturn($select);
+    $response = $controller->callback($request);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+  }
 
-        $update = $this->createMock(Update::class);
-        $update->method('fields')->willReturnSelf();
-        $update->method('condition')->willReturnSelf();
-        $update->method('execute')->willThrowException(new Exception('Fatal DB error'));
-        $database->method('update')->willReturn($update);
+  public function testSetFailedStatusUpdateExceptionLogsError(): void {
+    $database = $this->createMock(Connection::class);
+    $select = $this->createMock(SelectInterface::class);
+    $stmt = $this->createMock(StatementInterface::class);
+    $stmt->method('fetchAssoc')->willReturn(FALSE);
+    $select->method('fields')->willReturnSelf();
+    $select->method('condition')->willReturnSelf();
+    $select->method('execute')->willReturn($stmt);
+    $database->method('select')->willReturn($select);
 
-        $diditService = $this->createMock(DiditService::class);
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())->method('warning');
-        $logger->expects($this->once())
-            ->method('error')
-            ->with('Failed to update Didit status to Failed. @error', ['@error' => 'Fatal DB error']);
-        $loggerFactory = $this->getLoggerFactoryMock($logger);
+    $update = $this->createMock(Update::class);
+    $update->method('fields')->willReturnSelf();
+    $update->method('condition')->willReturnSelf();
+    $update->method('execute')->willThrowException(new Exception('Fatal DB error'));
+    $database->method('update')->willReturn($update);
 
-        $controller = new DiditController($database, $diditService, $loggerFactory);
-        $request = new Request(['verificationSessionId' => 'sess_123']);
+    $diditService = $this->createMock(DiditService::class);
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())->method('warning');
+    $logger->expects($this->once())
+      ->method('error')
+      ->with('Failed to update Didit status to Failed. @error', ['@error' => 'Fatal DB error']);
+    $loggerFactory = $this->getLoggerFactoryMock($logger);
 
-        $response = $controller->callback($request);
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-    }
+    $controller = new DiditController($database, $diditService, $loggerFactory);
+    $request = new Request(['verificationSessionId' => 'sess_123']);
 
-    public function testCallbackWithDOMAndFallbackNationalities(): void
-    {
-        $database = $this->createMock(Connection::class);
-        $select = $this->createMock(SelectInterface::class);
-        $stmt = $this->createMock(StatementInterface::class);
-        $stmt->method('fetchAssoc')->willReturn(['id' => 1, 'didit_session_id' => 'sess_dom']);
-        $select->method('fields')->willReturnSelf();
-        $select->method('condition')->willReturnSelf();
-        $select->method('execute')->willReturn($stmt);
-        $database->method('select')->willReturn($select);
+    $response = $controller->callback($request);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+  }
 
-        $update = $this->createMock(Update::class);
-        $update->expects($this->once())
-            ->method('fields')
-            ->with([
-                'didit_status' => 'In Review',
-                'id_name' => 'Carlos',
-                'id_surname' => 'Santos',
-                'id_nationality' => 'Dominican',
-                'id_dob' => '2001-02-03',
-            ])
-            ->willReturnSelf();
-        $update->method('condition')->willReturnSelf();
-        $update->expects($this->once())->method('execute');
-        $database->method('update')->willReturn($update);
+  public function testCallbackWithDOMAndFallbackNationalities(): void {
+    $database = $this->createMock(Connection::class);
+    $select = $this->createMock(SelectInterface::class);
+    $stmt = $this->createMock(StatementInterface::class);
+    $stmt->method('fetchAssoc')->willReturn(['id' => 1, 'didit_session_id' => 'sess_dom']);
+    $select->method('fields')->willReturnSelf();
+    $select->method('condition')->willReturnSelf();
+    $select->method('execute')->willReturn($stmt);
+    $database->method('select')->willReturn($select);
 
-        $diditService = $this->createMock(DiditService::class);
-        $diditService->method('getSession')->willReturn([
-            'status' => 'In Review',
-            'id_verifications' => [[
-                'nationality' => 'DOM',
-                'first_name' => 'Carlos',
-                'last_name' => 'Santos',
-                'date_of_birth' => '2001-02-03',
-            ]],
-        ]);
+    $update = $this->createMock(Update::class);
+    $update->expects($this->once())
+      ->method('fields')
+      ->with([
+        'didit_status' => 'In Review',
+        'id_name' => 'Carlos',
+        'id_surname' => 'Santos',
+        'id_nationality' => 'Dominican',
+        'id_dob' => '2001-02-03',
+      ])
+      ->willReturnSelf();
+    $update->method('condition')->willReturnSelf();
+    $update->expects($this->once())->method('execute');
+    $database->method('update')->willReturn($update);
 
-        $loggerFactory = $this->getLoggerFactoryMock();
+    $diditService = $this->createMock(DiditService::class);
+    $diditService->method('getSession')->willReturn([
+      'status' => 'In Review',
+      'id_verifications' => [
+        [
+          'nationality' => 'DOM',
+          'first_name' => 'Carlos',
+          'last_name' => 'Santos',
+          'date_of_birth' => '2001-02-03',
+        ],
+      ],
+    ]);
 
-        $controller = new DiditController($database, $diditService, $loggerFactory);
-        $request = new Request(['verificationSessionId' => 'sess_dom']);
+    $loggerFactory = $this->getLoggerFactoryMock();
 
-        $response = $controller->callback($request);
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-    }
+    $controller = new DiditController($database, $diditService, $loggerFactory);
+    $request = new Request(['verificationSessionId' => 'sess_dom']);
+
+    $response = $controller->callback($request);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+  }
+
 }

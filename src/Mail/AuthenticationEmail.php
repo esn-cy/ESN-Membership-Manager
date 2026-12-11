@@ -5,48 +5,46 @@ namespace Drupal\esn_membership_manager\Mail;
 use Drupal\omnia\Config\OmniaSettings;
 use Drupal\omnia\Mail\EmailInterface;
 
-class AuthenticationEmail extends MembershipEmailBase implements EmailInterface
-{
-    private string $type;
-    private string $code;
+class AuthenticationEmail extends MembershipEmailBase implements EmailInterface {
 
-    public function __construct(
-        string $type,
-        string $code
-    )
-    {
-        $this->type = $type;
-        $this->code = $code;
-    }
+  private string $type;
 
-    /**
-     * {@inheritDoc}
-     */
-    public static function getKey(): string
-    {
-        return 'emm_authentication';
-    }
+  private string $code;
 
-    /**
-     * {@inheritDoc}
-     */
-    public function getSubject(): string
-    {
-        $omniaSettings = new OmniaSettings($this->configFactory);
+  public function __construct(
+    string $type,
+    string $code,
+  ) {
+    $this->type = $type;
+    $this->code = $code;
+  }
 
-        $organisationName = $omniaSettings->getOrganisationName() ?? 'ESN';
+  /**
+   * {@inheritDoc}
+   */
+  public static function getKey(): string {
+    return 'emm_authentication';
+  }
 
-        return "$organisationName Authentication Code";
-    }
+  /**
+   * {@inheritDoc}
+   */
+  public function getSubject(): string {
+    $omniaSettings = new OmniaSettings($this->configFactory);
 
-    /**
-     * {@inheritDoc}
-     */
-    public function getVariables(): array
-    {
-        return array_merge(parent::getVariables(), [
-            'authentication_type' => $this->type ?? '',
-            'authentication_code' => $this->code ?? ''
-        ]);
-    }
+    $organisationName = $omniaSettings->getOrganisationName() ?? 'ESN';
+
+    return "$organisationName Authentication Code";
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function getVariables(): array {
+    return array_merge(parent::getVariables(), [
+      'authentication_type' => $this->type ?? '',
+      'authentication_code' => $this->code ?? '',
+    ]);
+  }
+
 }

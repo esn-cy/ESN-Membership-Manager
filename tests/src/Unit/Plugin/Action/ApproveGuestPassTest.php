@@ -29,173 +29,172 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * @group esn_membership_manager
  * @noinspection PhpUnnecessaryFullyQualifiedNameInspection
  */
-class ApproveGuestPassTest extends MembershipManagerTestCase
-{
-    protected function setUp(): void
-    {
-        parent::setUp();
+class ApproveGuestPassTest extends MembershipManagerTestCase {
 
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $urlGenerator->method('generateFromRoute')->willReturnCallback(function ($route, $params) {
-            return 'https://example.com/' . $route . '/' . ($params['identifier'] ?? '');
-        });
-        $this->container->set('url_generator', $urlGenerator);
-    }
+  protected function setUp(): void {
+    parent::setUp();
 
-    protected function getTestConfigFactory(array $overrides = []): ConfigFactoryInterface
-    {
-        $settings = array_merge([
-            'switch_google_wallet' => false,
-            'switch_apple_wallet' => false,
-            'guest_pass_name' => 'ESN Guest Pass',
-        ], $overrides);
+    $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
+    $urlGenerator->method('generateFromRoute')->willReturnCallback(function ($route, $params) {
+      return 'https://example.com/' . $route . '/' . ($params['identifier'] ?? '');
+    });
+    $this->container->set('url_generator', $urlGenerator);
+  }
 
-        return $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => $settings,
-        ]);
-    }
+  protected function getTestConfigFactory(array $overrides = []): ConfigFactoryInterface {
+    $settings = array_merge([
+      'switch_google_wallet' => FALSE,
+      'switch_apple_wallet' => FALSE,
+      'guest_pass_name' => 'ESN Guest Pass',
+    ], $overrides);
 
-    public function testCreateInstantiatesActionFromContainer(): void
-    {
-        $container = $this->createMock(ContainerInterface::class);
-        $container->method('get')->willReturnMap([
-            ['config.factory', 1, $this->getTestConfigFactory()],
-            ['omnia.email_service', 1, $this->createMock(EmailService::class)],
-            ['logger.factory', 1, $this->getLoggerFactoryMock()],
-        ]);
+    return $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => $settings,
+    ]);
+  }
 
-        $action = ApproveGuestPass::create($container, [], 'esn_membership_manager_approve_guest', []);
-        $this->assertInstanceOf(ApproveGuestPass::class, $action);
-    }
+  public function testCreateInstantiatesActionFromContainer(): void {
+    $container = $this->createMock(ContainerInterface::class);
+    $container->method('get')->willReturnMap([
+      ['config.factory', 1, $this->getTestConfigFactory()],
+      ['omnia.email_service', 1, $this->createMock(EmailService::class)],
+      ['logger.factory', 1, $this->getLoggerFactoryMock()],
+    ]);
 
-    /**
-     * @throws Exception
-     */
-    public function testExecuteWithEmptyGuestPassDoesNothing(): void
-    {
-        $emailService = $this->createMock(EmailService::class);
-        $emailService->expects($this->never())->method('send');
+    $action = ApproveGuestPass::create($container, [], 'esn_membership_manager_approve_guest', []);
+    $this->assertInstanceOf(ApproveGuestPass::class, $action);
+  }
 
-        $action = new ApproveGuestPass(
-            [], 'approve_guest_id', [],
-            $this->getTestConfigFactory(),
-            $emailService,
-            $this->getLoggerFactoryMock()
-        );
+  /**
+   * @throws Exception
+   */
+  public function testExecuteWithEmptyGuestPassDoesNothing(): void {
+    $emailService = $this->createMock(EmailService::class);
+    $emailService->expects($this->never())->method('send');
 
-        $action->execute();
-        $this->assertTrue(true);
-    }
+    $action = new ApproveGuestPass(
+      [], 'approve_guest_id', [],
+      $this->getTestConfigFactory(),
+      $emailService,
+      $this->getLoggerFactoryMock(),
+    );
 
-    /**
-     * @throws Exception
-     */
-    public function testExecuteSuccessWithWalletLinksAndEmail(): void
-    {
-        $configFactory = $this->getTestConfigFactory([
-            'switch_google_wallet' => true,
-            'switch_apple_wallet' => true,
-        ]);
+    $action->execute();
+    $this->assertTrue(TRUE);
+  }
 
-        $guestPass = $this->createMock(GuestPassInterface::class);
-        $guestPass->method('id')->willReturn('301');
+  /**
+   * @throws Exception
+   */
+  public function testExecuteSuccessWithWalletLinksAndEmail(): void {
+    $configFactory = $this->getTestConfigFactory([
+      'switch_google_wallet' => TRUE,
+      'switch_apple_wallet' => TRUE,
+    ]);
 
-        $savedValues = [];
-        $guestPass->method('setValue')->willReturnCallback(function ($field, $value) use (&$savedValues, $guestPass) {
-            $key = $field instanceof GuestPassField ? $field->value : (string)$field;
-            $savedValues[$key] = $value;
-            return $guestPass;
-        });
+    $guestPass = $this->createMock(GuestPassInterface::class);
+    $guestPass->method('id')->willReturn('301');
 
-        $guestPass->method('getValue')->willReturnCallback(function ($field) {
-            return match ($field) {
-                GuestPassField::Name => 'Alex Guest',
-                GuestPassField::Email => 'alex@example.com',
-                default => null,
-            };
-        });
+    $savedValues = [];
+    $guestPass->method('setValue')->willReturnCallback(function ($field, $value) use (&$savedValues, $guestPass) {
+      $key = $field instanceof GuestPassField ? $field->value : (string) $field;
+      $savedValues[$key] = $value;
+      return $guestPass;
+    });
 
-        $guestPass->expects($this->once())->method('save');
+    $guestPass->method('getValue')->willReturnCallback(function ($field) {
+      return match ($field) {
+        GuestPassField::Name => 'Alex Guest',
+        GuestPassField::Email => 'alex@example.com',
+        default => NULL,
+      };
+    });
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('notice')
-            ->with('Approved guest pass @id.', ['@id' => '301']);
+    $guestPass->expects($this->once())->method('save');
 
-        $emailService = $this->createMock(EmailService::class);
-        $emailService->expects($this->once())
-            ->method('send')
-            ->with(
-                'alex@example.com',
-                $this->callback(function (GuestPassApprovalEmail $email) {
-                    $vars = $email->getVariables();
-                    $this->assertSame('Alex Guest', $vars['name']);
-                    $this->assertStringStartsWith('GUEST', $vars['pass_token']);
-                    $this->assertStringContainsString('add_to_google_wallet', $vars['google_wallet_link']);
-                    $this->assertStringContainsString('download_apple_pass', $vars['apple_wallet_link']);
-                    return true;
-                })
-            );
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('notice')
+      ->with('Approved guest pass @id.', ['@id' => '301']);
 
-        $action = new ApproveGuestPass([], 'approve_guest_id', [], $configFactory, $emailService, $this->getLoggerFactoryMock($logger));
-        $action->execute($guestPass);
+    $emailService = $this->createMock(EmailService::class);
+    $emailService->expects($this->once())
+      ->method('send')
+      ->with(
+        'alex@example.com',
+        $this->callback(function (GuestPassApprovalEmail $email) {
+          $vars = $email->getVariables();
+          $this->assertSame('Alex Guest', $vars['name']);
+          $this->assertStringStartsWith('GUEST', $vars['pass_token']);
+          $this->assertStringContainsString('add_to_google_wallet', $vars['google_wallet_link']);
+          $this->assertStringContainsString('download_apple_pass', $vars['apple_wallet_link']);
+          return TRUE;
+        }),
+      );
 
-        $this->assertArrayHasKey(GuestPassField::PassToken->value, $savedValues);
-        $this->assertStringStartsWith('GUEST', $savedValues[GuestPassField::PassToken->value]);
-        $this->assertArrayHasKey(GuestPassField::DateApproved->value, $savedValues);
-    }
+    $action = new ApproveGuestPass([],
+      'approve_guest_id',
+      [],
+      $configFactory,
+      $emailService,
+      $this->getLoggerFactoryMock($logger));
+    $action->execute($guestPass);
 
-    public function testExecuteHandlesSaveException(): void
-    {
-        $guestPass = $this->createMock(GuestPassInterface::class);
-        $guestPass->method('id')->willReturn('302');
-        $guestPass->method('setValue')->willReturnSelf();
-        $guestPass->method('save')->willThrowException(new Exception('Failed to write guest pass'));
+    $this->assertArrayHasKey(GuestPassField::PassToken->value, $savedValues);
+    $this->assertStringStartsWith('GUEST', $savedValues[GuestPassField::PassToken->value]);
+    $this->assertArrayHasKey(GuestPassField::DateApproved->value, $savedValues);
+  }
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('error')
-            ->with('Updating Guest Pass @id failed: @message', [
-                '@id' => '302',
-                '@message' => 'Failed to write guest pass',
-            ]);
+  public function testExecuteHandlesSaveException(): void {
+    $guestPass = $this->createMock(GuestPassInterface::class);
+    $guestPass->method('id')->willReturn('302');
+    $guestPass->method('setValue')->willReturnSelf();
+    $guestPass->method('save')->willThrowException(new Exception('Failed to write guest pass'));
 
-        $emailService = $this->createMock(EmailService::class);
-        $emailService->expects($this->never())->method('send');
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('error')
+      ->with('Updating Guest Pass @id failed: @message', [
+        '@id' => '302',
+        '@message' => 'Failed to write guest pass',
+      ]);
 
-        $action = new ApproveGuestPass(
-            [], 'approve_guest_id', [],
-            $this->getTestConfigFactory(),
-            $emailService,
-            $this->getLoggerFactoryMock($logger)
-        );
+    $emailService = $this->createMock(EmailService::class);
+    $emailService->expects($this->never())->method('send');
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Failed to update Guest Pass.');
+    $action = new ApproveGuestPass(
+      [], 'approve_guest_id', [],
+      $this->getTestConfigFactory(),
+      $emailService,
+      $this->getLoggerFactoryMock($logger),
+    );
 
-        $action->execute($guestPass);
-    }
+    $this->expectException(Exception::class);
+    $this->expectExceptionMessage('Failed to update Guest Pass.');
 
-    public function testAccess(): void
-    {
-        $action = new ApproveGuestPass(
-            [], 'approve_guest_id', [],
-            $this->getTestConfigFactory(),
-            $this->createMock(EmailService::class),
-            $this->getLoggerFactoryMock()
-        );
+    $action->execute($guestPass);
+  }
 
-        $accountWithPerm = $this->createMock(AccountInterface::class);
-        $accountWithPerm->method('hasPermission')->with('approve guest passes')->willReturn(true);
+  public function testAccess(): void {
+    $action = new ApproveGuestPass(
+      [], 'approve_guest_id', [],
+      $this->getTestConfigFactory(),
+      $this->createMock(EmailService::class),
+      $this->getLoggerFactoryMock(),
+    );
 
-        $accountWithoutPerm = $this->createMock(AccountInterface::class);
-        $accountWithoutPerm->method('hasPermission')->with('approve guest passes')->willReturn(false);
+    $accountWithPerm = $this->createMock(AccountInterface::class);
+    $accountWithPerm->method('hasPermission')->with('approve guest passes')->willReturn(TRUE);
 
-        $this->assertTrue($action->access(null, $accountWithPerm));
-        $this->assertFalse($action->access(null, $accountWithoutPerm));
+    $accountWithoutPerm = $this->createMock(AccountInterface::class);
+    $accountWithoutPerm->method('hasPermission')->with('approve guest passes')->willReturn(FALSE);
 
-        $result = $action->access(null, $accountWithPerm, true);
-        $this->assertInstanceOf(AccessResultInterface::class, $result);
-        $this->assertTrue($result->isAllowed());
-    }
+    $this->assertTrue($action->access(NULL, $accountWithPerm));
+    $this->assertFalse($action->access(NULL, $accountWithoutPerm));
+
+    $result = $action->access(NULL, $accountWithPerm, TRUE);
+    $this->assertInstanceOf(AccessResultInterface::class, $result);
+    $this->assertTrue($result->isAllowed());
+  }
+
 }

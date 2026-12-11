@@ -11,55 +11,52 @@ use Drupal\Tests\esn_membership_manager\Unit\MembershipManagerTestCase;
  * @uses   \Drupal\esn_membership_manager\Mail\MembershipEmailBase
  * @group esn_membership_manager
  */
-class AuthenticationEmailTest extends MembershipManagerTestCase
-{
-    public function testGetKey(): void
-    {
-        $this->assertEquals('emm_authentication', AuthenticationEmail::getKey());
-    }
+class AuthenticationEmailTest extends MembershipManagerTestCase {
 
-    public function testGetSubject(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            'omnia.settings' => [
-                'organisation_name' => 'ESN Cyprus',
-            ],
-        ]);
+  public function testGetKey(): void {
+    $this->assertEquals('emm_authentication', AuthenticationEmail::getKey());
+  }
 
-        $email = new AuthenticationEmail('login', '123456');
-        $email->inject($configFactory);
+  public function testGetSubject(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      'omnia.settings' => [
+        'organisation_name' => 'ESN Cyprus',
+      ],
+    ]);
 
-        $this->assertEquals('ESN Cyprus Authentication Code', $email->getSubject());
-    }
+    $email = new AuthenticationEmail('login', '123456');
+    $email->inject($configFactory);
 
-    public function testGetSubjectDefault(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            'omnia.settings' => [],
-        ]);
+    $this->assertEquals('ESN Cyprus Authentication Code', $email->getSubject());
+  }
 
-        $email = new AuthenticationEmail('login', '123456');
-        $email->inject($configFactory);
+  public function testGetSubjectDefault(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      'omnia.settings' => [],
+    ]);
 
-        $this->assertEquals('ESN Authentication Code', $email->getSubject());
-    }
+    $email = new AuthenticationEmail('login', '123456');
+    $email->inject($configFactory);
 
-    public function testGetVariables(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            'esn_membership_manager.settings' => [],
-            'omnia.settings' => []
-        ]);
+    $this->assertEquals('ESN Authentication Code', $email->getSubject());
+  }
 
-        $email = new AuthenticationEmail('login', '123456');
-        $email->inject($configFactory);
+  public function testGetVariables(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      'esn_membership_manager.settings' => [],
+      'omnia.settings' => [],
+    ]);
 
-        $variables = $email->getVariables();
+    $email = new AuthenticationEmail('login', '123456');
+    $email->inject($configFactory);
 
-        $this->assertArrayHasKey('authentication_type', $variables);
-        $this->assertEquals('login', $variables['authentication_type']);
+    $variables = $email->getVariables();
 
-        $this->assertArrayHasKey('authentication_code', $variables);
-        $this->assertEquals('123456', $variables['authentication_code']);
-    }
+    $this->assertArrayHasKey('authentication_type', $variables);
+    $this->assertEquals('login', $variables['authentication_type']);
+
+    $this->assertArrayHasKey('authentication_code', $variables);
+    $this->assertEquals('123456', $variables['authentication_code']);
+  }
+
 }

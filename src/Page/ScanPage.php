@@ -7,39 +7,37 @@ use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
-class ScanPage extends ControllerBase
-{
-    protected Extension $module;
+class ScanPage extends ControllerBase {
 
-    public function __construct(
-        ModuleHandlerInterface $moduleHandler,
-    )
-    {
-        $this->module = $moduleHandler->getModule('esn_membership_manager');
-    }
+  protected Extension $module;
 
-    public static function create(ContainerInterface $container): self
-    {
-        /** @var ModuleHandlerInterface $moduleHandler */
-        $moduleHandler = $container->get('module_handler');
+  public function __construct(
+    ModuleHandlerInterface $moduleHandler,
+  ) {
+    $this->module = $moduleHandler->getModule('esn_membership_manager');
+  }
 
-        return new static(
-            $moduleHandler,
-        );
-    }
+  public static function create(ContainerInterface $container): self {
+    /** @var ModuleHandlerInterface $moduleHandler */
+    $moduleHandler = $container->get('module_handler');
 
-    public function scanPage(): array
-    {
-        $filePath = $this->module->getPath() . '/html/scanElement.html';
+    return new static(
+      $moduleHandler,
+    );
+  }
 
-        $htmlContent = file_exists($filePath)
-            ? file_get_contents($filePath)
-            : '<p>Error: Could not load the content file.</p>';
+  public function scanPage(): array {
+    $filePath = $this->module->getPath() . '/html/scanElement.html';
 
-        return [
-            '#type' => 'processed_text',
-            '#text' => $htmlContent,
-            '#format' => 'full_html',
-        ];
-    }
+    $htmlContent = file_exists($filePath)
+      ? file_get_contents($filePath)
+      : '<p>Error: Could not load the content file.</p>';
+
+    return [
+      '#type' => 'processed_text',
+      '#text' => $htmlContent,
+      '#format' => 'full_html',
+    ];
+  }
+
 }

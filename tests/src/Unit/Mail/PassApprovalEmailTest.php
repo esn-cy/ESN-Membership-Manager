@@ -11,77 +11,78 @@ use Drupal\Tests\esn_membership_manager\Unit\MembershipManagerTestCase;
  * @uses   \Drupal\esn_membership_manager\Mail\MembershipEmailBase
  * @group esn_membership_manager
  */
-class PassApprovalEmailTest extends MembershipManagerTestCase
-{
-    public function testGetKey(): void
-    {
-        $this->assertEquals('emm_pass_approval', PassApprovalEmail::getKey());
-    }
+class PassApprovalEmailTest extends MembershipManagerTestCase {
 
-    public function testGetSubject(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            'esn_membership_manager.settings' => [
-                'pass_name' => 'ESN Super Pass',
-            ],
-        ]);
+  public function testGetKey(): void {
+    $this->assertEquals('emm_pass_approval', PassApprovalEmail::getKey());
+  }
 
-        $email = new PassApprovalEmail(self::TEST_FULL_NAME, self::TEST_TOKEN);
-        $email->inject($configFactory);
+  public function testGetSubject(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      'esn_membership_manager.settings' => [
+        'pass_name' => 'ESN Super Pass',
+      ],
+    ]);
 
-        $this->assertEquals('ESN Super Pass Approval', $email->getSubject());
-    }
+    $email = new PassApprovalEmail(self::TEST_FULL_NAME, self::TEST_TOKEN);
+    $email->inject($configFactory);
 
-    public function testGetSubjectDefault(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            'esn_membership_manager.settings' => [],
-        ]);
+    $this->assertEquals('ESN Super Pass Approval', $email->getSubject());
+  }
 
-        $email = new PassApprovalEmail(self::TEST_FULL_NAME, self::TEST_TOKEN);
-        $email->inject($configFactory);
+  public function testGetSubjectDefault(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      'esn_membership_manager.settings' => [],
+    ]);
 
-        $this->assertEquals('ESN Pass Approval', $email->getSubject());
-    }
+    $email = new PassApprovalEmail(self::TEST_FULL_NAME, self::TEST_TOKEN);
+    $email->inject($configFactory);
 
-    public function testGetVariables(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            'esn_membership_manager.settings' => [],
-            'omnia.settings' => []
-        ]);
+    $this->assertEquals('ESN Pass Approval', $email->getSubject());
+  }
 
-        $email = new PassApprovalEmail(self::TEST_FULL_NAME, self::TEST_TOKEN, 'https://google.wallet', 'https://apple.wallet');
-        $email->inject($configFactory);
+  public function testGetVariables(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      'esn_membership_manager.settings' => [],
+      'omnia.settings' => [],
+    ]);
 
-        $variables = $email->getVariables();
+    $email = new PassApprovalEmail(
+      self::TEST_FULL_NAME,
+      self::TEST_TOKEN,
+      'https://google.wallet',
+      'https://apple.wallet',
+    );
+    $email->inject($configFactory);
 
-        $this->assertArrayHasKey('name', $variables);
-        $this->assertEquals(self::TEST_FULL_NAME, $variables['name']);
+    $variables = $email->getVariables();
 
-        $this->assertArrayHasKey('pass_token', $variables);
-        $this->assertEquals(self::TEST_TOKEN, $variables['pass_token']);
+    $this->assertArrayHasKey('name', $variables);
+    $this->assertEquals(self::TEST_FULL_NAME, $variables['name']);
 
-        $this->assertArrayHasKey('google_wallet_link', $variables);
-        $this->assertEquals('https://google.wallet', $variables['google_wallet_link']);
+    $this->assertArrayHasKey('pass_token', $variables);
+    $this->assertEquals(self::TEST_TOKEN, $variables['pass_token']);
 
-        $this->assertArrayHasKey('apple_wallet_link', $variables);
-        $this->assertEquals('https://apple.wallet', $variables['apple_wallet_link']);
-    }
+    $this->assertArrayHasKey('google_wallet_link', $variables);
+    $this->assertEquals('https://google.wallet', $variables['google_wallet_link']);
 
-    public function testGetVariablesWithNullLinks(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            'esn_membership_manager.settings' => [],
-            'omnia.settings' => []
-        ]);
+    $this->assertArrayHasKey('apple_wallet_link', $variables);
+    $this->assertEquals('https://apple.wallet', $variables['apple_wallet_link']);
+  }
 
-        $email = new PassApprovalEmail(self::TEST_SECONDARY_FULL_NAME, 'TOKEN456');
-        $email->inject($configFactory);
+  public function testGetVariablesWithNullLinks(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      'esn_membership_manager.settings' => [],
+      'omnia.settings' => [],
+    ]);
 
-        $variables = $email->getVariables();
+    $email = new PassApprovalEmail(self::TEST_SECONDARY_FULL_NAME, 'TOKEN456');
+    $email->inject($configFactory);
 
-        $this->assertEquals('', $variables['google_wallet_link']);
-        $this->assertEquals('', $variables['apple_wallet_link']);
-    }
+    $variables = $email->getVariables();
+
+    $this->assertEquals('', $variables['google_wallet_link']);
+    $this->assertEquals('', $variables['apple_wallet_link']);
+  }
+
 }

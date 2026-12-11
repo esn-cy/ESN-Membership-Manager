@@ -19,64 +19,73 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * Deletes an application.
  */
 #[Action(
-    id: 'esn_membership_manager_delete',
-    label: new TranslatableMarkup('Delete Application'),
-    category: new TranslatableMarkup('ESN Membership Manager'),
-    type: 'membership_application',
+  id: 'esn_membership_manager_delete',
+  label: new TranslatableMarkup('Delete Application'),
+  category: new TranslatableMarkup('ESN Membership Manager'),
+  type: 'membership_application',
 )]
-class DeleteApplication extends ActionBase implements ContainerFactoryPluginInterface
-{
-    protected LoggerChannelInterface $logger;
+class DeleteApplication extends ActionBase implements ContainerFactoryPluginInterface {
 
-    public function __construct(
-        array                         $configuration, $plugin_id, $plugin_definition,
-        LoggerChannelFactoryInterface $loggerFactory,
-    )
-    {
-        parent::__construct($configuration, $plugin_id, $plugin_definition);
-        $this->logger = $loggerFactory->get('esn_membership_manager');
+  protected LoggerChannelInterface $logger;
+
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    LoggerChannelFactoryInterface $loggerFactory,
+  ) {
+    parent::__construct($configuration, $plugin_id, $plugin_definition);
+    $this->logger = $loggerFactory->get('esn_membership_manager');
+  }
+
+  public static function create(
+    ContainerInterface $container,
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+  ): self {
+    /** @var LoggerChannelFactoryInterface $loggerFactory */
+    $loggerFactory = $container->get('logger.factory');
+
+    return new static(
+      $configuration,
+      $plugin_id,
+      $plugin_definition,
+      $loggerFactory,
+    );
+  }
+
+  /**
+   * {@inheritdoc}
+   * @throws Exception
+   */
+  public function execute(?ApplicationInterface $application = NULL): void {
+    if (empty($application)) {
+      return;
     }
 
-    public static function create(
-        ContainerInterface $container,
-        array              $configuration, $plugin_id, $plugin_definition
-    ): self
-    {
-        /** @var LoggerChannelFactoryInterface $loggerFactory */
-        $loggerFactory = $container->get('logger.factory');
-
-        return new static(
-            $configuration,
-            $plugin_id,
-            $plugin_definition,
-            $loggerFactory,
-        );
+    try {
+      $application->delete();
     }
-
-    /**
-     * {@inheritdoc}
-     * @throws Exception
-     */
-    public function execute(?ApplicationInterface $application = null): void
-    {
-        if (empty($application)) {
-            return;
-        }
-
-        try {
-            $application->delete();
-        } catch (Exception $e) {
-            $this->logger->error('Unable to delete application @id: @message', ['@id' => $application->id(), '@message' => $e->getMessage()]);
-            throw new Exception('Failed to complete deletion process');
-        }
+    catch (Exception $e) {
+      $this->logger->error(
+        'Unable to delete application @id: @message',
+        ['@id' => $application->id(), '@message' => $e->getMessage()],
+      );
+      throw new Exception('Failed to complete deletion process');
     }
+  }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function access($object, ?AccountInterface $account = NULL, $return_as_object = FALSE): bool|AccessResultInterface
-    {
-        $access = AccessResult::allowedIfHasPermission($account, 'delete applications');
-        return $return_as_object ? $access : $access->isAllowed();
-    }
+  /**
+   * {@inheritdoc}
+   */
+  public function access(
+    $object,
+    ?AccountInterface $account = NULL,
+    $return_as_object = FALSE,
+  ): bool|AccessResultInterface {
+    $access = AccessResult::allowedIfHasPermission($account, 'delete applications');
+    return $return_as_object ? $access : $access->isAllowed();
+  }
+
 }

@@ -12,101 +12,97 @@ use Drupal\user\Entity\User;
  * @throws ReflectionException
  * @noinspection PhpUnusedParameterInspection
  */
-function esn_membership_manager_theme($existing, $type, $theme, $path): array
-{
-    $themes = EmailService::processHookTheme([
-        Mail\PassConfirmationEmail::class,
-        Mail\BothConfirmationEmail::class,
-        Mail\PassApprovalEmail::class,
-        Mail\BothApprovalEmail::class,
-        Mail\RejectionEmail::class,
-        Mail\CardAssignmentEmail::class,
-        Mail\CardIssuanceEmail::class,
-        Mail\BlacklistEmail::class,
-        Mail\GuestPassApprovalEmail::class,
-        Mail\BacklogEmail::class,
-        Mail\AuthenticationEmail::class,
-    ]);
+function esn_membership_manager_theme($existing, $type, $theme, $path): array {
+  $themes = EmailService::processHookTheme([
+    Mail\PassConfirmationEmail::class,
+    Mail\BothConfirmationEmail::class,
+    Mail\PassApprovalEmail::class,
+    Mail\BothApprovalEmail::class,
+    Mail\RejectionEmail::class,
+    Mail\CardAssignmentEmail::class,
+    Mail\CardIssuanceEmail::class,
+    Mail\BlacklistEmail::class,
+    Mail\GuestPassApprovalEmail::class,
+    Mail\BacklogEmail::class,
+    Mail\AuthenticationEmail::class,
+  ]);
 
-    $themes['emm_application_view'] = [
-        'variables' => [
-            'id' => NULL,
-            'fieldData' => [],
-            'urls' => [],
-            'permissions' => [],
-            'apiURLs' => [],
-            'csrf_token' => NULL,
-            'is_paid' => FALSE,
-            'is_proof_verified' => FALSE,
-            'is_identity_verified' => FALSE,
-        ],
-    ];
+  $themes['emm_application_view'] = [
+    'variables' => [
+      'id' => NULL,
+      'fieldData' => [],
+      'urls' => [],
+      'permissions' => [],
+      'apiURLs' => [],
+      'csrf_token' => NULL,
+      'is_paid' => FALSE,
+      'is_proof_verified' => FALSE,
+      'is_identity_verified' => FALSE,
+    ],
+  ];
 
-    $themes['emm_esncard'] = [
-        'variables' => [
-            'face_photo_link' => '',
-            'full_name' => '',
-            'nationality' => '',
-            'dob_day' => '',
-            'dob_month' => '',
-            'dob_year' => '',
-            'host_institution' => '',
-            'section' => '',
-            'valid_since_day' => '',
-            'valid_since_month' => '',
-            'valid_since_year' => '',
-            'esncard_number' => ''
-        ],
-    ];
+  $themes['emm_esncard'] = [
+    'variables' => [
+      'face_photo_link' => '',
+      'full_name' => '',
+      'nationality' => '',
+      'dob_day' => '',
+      'dob_month' => '',
+      'dob_year' => '',
+      'host_institution' => '',
+      'section' => '',
+      'valid_since_day' => '',
+      'valid_since_month' => '',
+      'valid_since_year' => '',
+      'esncard_number' => '',
+    ],
+  ];
 
-    return $themes;
+  return $themes;
 }
 
 /**
  * Implements hook_mail().
  * @noinspection PhpUnusedParameterInspection
  */
-function esn_membership_manager_mail($key, &$message, $params): void
-{
-    EmailService::processHookMail($message, $params);
+function esn_membership_manager_mail($key, &$message, $params): void {
+  EmailService::processHookMail($message, $params);
 }
 
 /**
  * Implements hook_file_download().
  */
-function esn_membership_manager_file_download($uri): array|int|null
-{
-    $scheme = StreamWrapperManager::getScheme($uri);
+function esn_membership_manager_file_download($uri): array|int|null {
+  $scheme = StreamWrapperManager::getScheme($uri);
 
-    if ($scheme === 'membership') {
-        $currentUser = Drupal::currentUser();
-        if ($currentUser->hasPermission('view applications')) {
-            return [
-                'Content-Type' => Drupal::service('file.mime_type.guesser')->guessMimeType($uri),
-                'Cache-Control' => 'private',
-            ];
-        }
-        return -1;
+  if ($scheme === 'membership') {
+    $currentUser = Drupal::currentUser();
+    if ($currentUser->hasPermission('view applications')) {
+      return [
+        'Content-Type' => Drupal::service('file.mime_type.guesser')->guessMimeType($uri),
+        'Cache-Control' => 'private',
+      ];
     }
-    return NULL;
+    return -1;
+  }
+  return NULL;
 }
 
 /**
  * Implements hook_preprocess_page().
  */
-function esn_membership_manager_preprocess_page(&$variables): void
-{
-    $routeName = Drupal::routeMatch()->getRouteName();
+function esn_membership_manager_preprocess_page(&$variables): void {
+  $routeName = Drupal::routeMatch()->getRouteName();
 
-    $routesToHide = [
-        'esn_membership_manager.apply',
-    ];
+  $routesToHide = [
+    'esn_membership_manager.apply',
+  ];
 
-    if (in_array($routeName, $routesToHide)) {
-        if (isset($variables['page']['breadcrumb'])) {
-            unset($variables['page']['breadcrumb']);
-        }
+  if (in_array($routeName, $routesToHide)) {
+    if (isset($variables['page']['breadcrumb'])) {
+      unset($variables['page']['breadcrumb']);
     }
+  }
 }
 
 /**
@@ -114,56 +110,53 @@ function esn_membership_manager_preprocess_page(&$variables): void
  *
  * Flattens the menu structure for users who can only see the Apply link.
  */
-function esn_membership_manager_preprocess_menu(&$variables): void
-{
-    if (isset($variables['items']['esn_membership_manager.category'])) {
-        $category = $variables['items']['esn_membership_manager.category'];
+function esn_membership_manager_preprocess_menu(&$variables): void {
+  if (isset($variables['items']['esn_membership_manager.category'])) {
+    $category = $variables['items']['esn_membership_manager.category'];
 
-        if (empty($category['below'])) {
-            return;
-        }
-        if (count($category['below']) === 1 && isset($category['below']['esn_membership_manager.apply'])) {
-            $variables['items']['esn_membership_manager.apply'] = $category['below']['esn_membership_manager.apply'];
-            $variables['items']['esn_membership_manager.apply']['title'] = t('Membership Form');
-            $variables['items']['esn_membership_manager.apply']['weight'] = -50;
-            unset($variables['items']['esn_membership_manager.category']);
-            uasort($variables['items'], ['\Drupal\Component\Utility\SortArray', 'sortByWeightElement']);
-        }
+    if (empty($category['below'])) {
+      return;
     }
+    if (count($category['below']) === 1 && isset($category['below']['esn_membership_manager.apply'])) {
+      $variables['items']['esn_membership_manager.apply'] = $category['below']['esn_membership_manager.apply'];
+      $variables['items']['esn_membership_manager.apply']['title'] = t('Membership Form');
+      $variables['items']['esn_membership_manager.apply']['weight'] = -50;
+      unset($variables['items']['esn_membership_manager.category']);
+      uasort($variables['items'], ['\Drupal\Component\Utility\SortArray', 'sortByWeightElement']);
+    }
+  }
 }
 
 /**
  * Implements hook_cron().
  */
-function esn_membership_manager_cron(): void
-{
-    /** @var CronService $cronService */
-    $cronService = Drupal::service('esn_membership_manager.cron_service');
-    $cronService->execute();
+function esn_membership_manager_cron(): void {
+  /** @var CronService $cronService */
+  $cronService = Drupal::service('esn_membership_manager.cron_service');
+  $cronService->execute();
 }
 
 /**
  * Implements hook_simple_oauth_private_claims_alter().
  */
-function esn_membership_manager_simple_oauth_private_claims_alter(&$private_claims, $token_entity): void
-{
-    $userID = $token_entity->getUserIdentifier();
-    if (!$userID) {
-        return;
+function esn_membership_manager_simple_oauth_private_claims_alter(&$private_claims, $token_entity): void {
+  $userID = $token_entity->getUserIdentifier();
+  if (!$userID) {
+    return;
+  }
+
+  $user = User::load($userID);
+
+  $permissions = Drupal::service('user.permissions')->getPermissions();
+  $granted = [];
+  foreach ($permissions as $name => $definition) {
+    if (isset($definition['provider']) && $definition['provider'] === 'esn_membership_manager') {
+      if ($user->hasPermission($name)) {
+        $granted[] = $name;
+      }
     }
+  }
 
-    $user = User::load($userID);
-
-    $permissions = Drupal::service('user.permissions')->getPermissions();
-    $granted = [];
-    foreach ($permissions as $name => $definition) {
-        if (isset($definition['provider']) && $definition['provider'] === 'esn_membership_manager') {
-            if ($user->hasPermission($name)) {
-                $granted[] = $name;
-            }
-        }
-    }
-
-    $private_claims['name'] = $user->getDisplayName();
-    $private_claims['permissions'] = $granted;
+  $private_claims['name'] = $user->getDisplayName();
+  $private_claims['permissions'] = $granted;
 }

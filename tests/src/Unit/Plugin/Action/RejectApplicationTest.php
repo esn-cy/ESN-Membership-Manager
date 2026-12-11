@@ -26,178 +26,184 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * @group esn_membership_manager
  * @noinspection PhpUnnecessaryFullyQualifiedNameInspection
  */
-class RejectApplicationTest extends MembershipManagerTestCase
-{
-    public function testCreateInstantiatesActionFromContainer(): void
-    {
-        $container = $this->createMock(ContainerInterface::class);
-        $container->method('get')->willReturnMap([
-            ['omnia.email_service', 1, $this->createMock(EmailService::class)],
-            ['logger.factory', 1, $this->getLoggerFactoryMock()],
-        ]);
+class RejectApplicationTest extends MembershipManagerTestCase {
 
-        $action = RejectApplication::create($container, [], 'esn_membership_manager_reject', []);
-        $this->assertInstanceOf(RejectApplication::class, $action);
-    }
+  public function testCreateInstantiatesActionFromContainer(): void {
+    $container = $this->createMock(ContainerInterface::class);
+    $container->method('get')->willReturnMap([
+      ['omnia.email_service', 1, $this->createMock(EmailService::class)],
+      ['logger.factory', 1, $this->getLoggerFactoryMock()],
+    ]);
 
-    /**
-     * @throws Exception
-     */
-    public function testExecuteWithEmptyApplicationDoesNothing(): void
-    {
-        $emailService = $this->createMock(EmailService::class);
-        $emailService->expects($this->never())->method('send');
+    $action = RejectApplication::create($container, [], 'esn_membership_manager_reject', []);
+    $this->assertInstanceOf(RejectApplication::class, $action);
+  }
 
-        $action = new RejectApplication([], 'reject_id', [], $emailService, $this->getLoggerFactoryMock());
-        $action->execute();
-        $this->assertTrue(true);
-    }
+  /**
+   * @throws Exception
+   */
+  public function testExecuteWithEmptyApplicationDoesNothing(): void {
+    $emailService = $this->createMock(EmailService::class);
+    $emailService->expects($this->never())->method('send');
 
-    public function testExecuteThrowsWhenStatusCannotBeApplied(): void
-    {
-        $app = $this->createMock(ApplicationInterface::class);
-        $app->method('id')->willReturn('401');
-        $app->method('addApprovalStatus')
-            ->with(ApprovalStatuses::Rejected)
-            ->willReturn('This application already been approved or rejected.');
+    $action = new RejectApplication([], 'reject_id', [], $emailService, $this->getLoggerFactoryMock());
+    $action->execute();
+    $this->assertTrue(TRUE);
+  }
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('warning')
-            ->with('Application @id cannot be marked as rejected. @issues.', [
-                '@id' => '401',
-                '@issues' => 'This application already been approved or rejected.',
-            ]);
+  public function testExecuteThrowsWhenStatusCannotBeApplied(): void {
+    $app = $this->createMock(ApplicationInterface::class);
+    $app->method('id')->willReturn('401');
+    $app->method('addApprovalStatus')
+      ->with(ApprovalStatuses::Rejected)
+      ->willReturn('This application already been approved or rejected.');
 
-        $action = new RejectApplication([], 'reject_id', [], $this->createMock(EmailService::class), $this->getLoggerFactoryMock($logger));
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('warning')
+      ->with('Application @id cannot be marked as rejected. @issues.', [
+        '@id' => '401',
+        '@issues' => 'This application already been approved or rejected.',
+      ]);
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('This status cannot be applied.');
+    $action = new RejectApplication([],
+      'reject_id',
+      [],
+      $this->createMock(EmailService::class),
+      $this->getLoggerFactoryMock($logger));
 
-        $action->execute($app);
-    }
+    $this->expectException(Exception::class);
+    $this->expectExceptionMessage('This status cannot be applied.');
 
-    /**
-     * @throws Exception
-     */
-    public function testExecuteDefaultRejectionWithoutSpecificReasons(): void
-    {
-        $app = $this->createMock(ApplicationInterface::class);
-        $app->method('id')->willReturn('402');
-        $app->method('addApprovalStatus')->with(ApprovalStatuses::Rejected)->willReturn(true);
-        $app->expects($this->once())->method('clearPendingStatuses');
-        $app->expects($this->once())->method('save');
-        $app->method('getValue')->willReturnCallback(function ($field) {
-            return match ($field) {
-                ApplicationField::Name => 'Anna',
-                ApplicationField::Email => 'anna@example.com',
-                default => null,
-            };
-        });
+    $action->execute($app);
+  }
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('notice')
-            ->with('Rejected application @id', ['@id' => '402']);
+  /**
+   * @throws Exception
+   */
+  public function testExecuteDefaultRejectionWithoutSpecificReasons(): void {
+    $app = $this->createMock(ApplicationInterface::class);
+    $app->method('id')->willReturn('402');
+    $app->method('addApprovalStatus')->with(ApprovalStatuses::Rejected)->willReturn(TRUE);
+    $app->expects($this->once())->method('clearPendingStatuses');
+    $app->expects($this->once())->method('save');
+    $app->method('getValue')->willReturnCallback(function ($field) {
+      return match ($field) {
+        ApplicationField::Name => 'Anna',
+        ApplicationField::Email => 'anna@example.com',
+        default => NULL,
+      };
+    });
 
-        $emailService = $this->createMock(EmailService::class);
-        $emailService->expects($this->once())
-            ->method('send')
-            ->with(
-                'anna@example.com',
-                $this->callback(function (RejectionEmail $email) {
-                    $vars = $email->getVariables();
-                    $this->assertSame('Anna', $vars['name']);
-                    $this->assertSame([], $vars['reasons']);
-                    return true;
-                })
-            );
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('notice')
+      ->with('Rejected application @id', ['@id' => '402']);
 
-        $action = new RejectApplication([], 'reject_id', [], $emailService, $this->getLoggerFactoryMock($logger));
-        // Test with null and 'Rejected' reasons
-        $action->execute($app);
-    }
+    $emailService = $this->createMock(EmailService::class);
+    $emailService->expects($this->once())
+      ->method('send')
+      ->with(
+        'anna@example.com',
+        $this->callback(function (RejectionEmail $email) {
+          $vars = $email->getVariables();
+          $this->assertSame('Anna', $vars['name']);
+          $this->assertSame([], $vars['reasons']);
+          return TRUE;
+        }),
+      );
 
-    /**
-     * @throws Exception
-     */
-    public function testExecuteWithFormattedCompoundReasons(): void
-    {
-        $app = $this->createMock(ApplicationInterface::class);
-        $app->method('id')->willReturn('403');
+    $action = new RejectApplication([], 'reject_id', [], $emailService, $this->getLoggerFactoryMock($logger));
+    // Test with null and 'Rejected' reasons
+    $action->execute($app);
+  }
 
-        $reasons = 'Rejected-Status-Local/Rejected-Identity-Duplicate/Rejected-Photo-Blurry/Ignored-Non-Rejected';
-        $app->method('addApprovalStatus')->with($reasons)->willReturn(true);
-        $app->expects($this->once())->method('clearPendingStatuses');
-        $app->expects($this->once())->method('save');
-        $app->method('getValue')->willReturnCallback(function ($field) {
-            return match ($field) {
-                ApplicationField::Name => 'Dimitris',
-                ApplicationField::Email => 'dimitris@example.com',
-                default => null,
-            };
-        });
+  /**
+   * @throws Exception
+   */
+  public function testExecuteWithFormattedCompoundReasons(): void {
+    $app = $this->createMock(ApplicationInterface::class);
+    $app->method('id')->willReturn('403');
 
-        $emailService = $this->createMock(EmailService::class);
-        $emailService->expects($this->once())
-            ->method('send')
-            ->with(
-                'dimitris@example.com',
-                $this->callback(function (RejectionEmail $email) {
-                    $vars = $email->getVariables();
-                    $this->assertSame('Dimitris', $vars['name']);
-                    $expectedReasons = [
-                        'Status Document: Local Student',
-                        'Identity Document: Duplicate Application',
-                        'Photo: Blurry',
-                    ];
-                    $this->assertSame($expectedReasons, $vars['reasons']);
-                    return true;
-                })
-            );
+    $reasons = 'Rejected-Status-Local/Rejected-Identity-Duplicate/Rejected-Photo-Blurry/Ignored-Non-Rejected';
+    $app->method('addApprovalStatus')->with($reasons)->willReturn(TRUE);
+    $app->expects($this->once())->method('clearPendingStatuses');
+    $app->expects($this->once())->method('save');
+    $app->method('getValue')->willReturnCallback(function ($field) {
+      return match ($field) {
+        ApplicationField::Name => 'Dimitris',
+        ApplicationField::Email => 'dimitris@example.com',
+        default => NULL,
+      };
+    });
 
-        $action = new RejectApplication([], 'reject_id', [], $emailService, $this->getLoggerFactoryMock());
-        $action->execute($app, $reasons);
-    }
+    $emailService = $this->createMock(EmailService::class);
+    $emailService->expects($this->once())
+      ->method('send')
+      ->with(
+        'dimitris@example.com',
+        $this->callback(function (RejectionEmail $email) {
+          $vars = $email->getVariables();
+          $this->assertSame('Dimitris', $vars['name']);
+          $expectedReasons = [
+            'Status Document: Local Student',
+            'Identity Document: Duplicate Application',
+            'Photo: Blurry',
+          ];
+          $this->assertSame($expectedReasons, $vars['reasons']);
+          return TRUE;
+        }),
+      );
 
-    public function testExecuteHandlesSaveException(): void
-    {
-        $app = $this->createMock(ApplicationInterface::class);
-        $app->method('id')->willReturn('404');
-        $app->method('addApprovalStatus')->willReturn(true);
-        $app->method('save')->willThrowException(new Exception('Save failed'));
+    $action = new RejectApplication([], 'reject_id', [], $emailService, $this->getLoggerFactoryMock());
+    $action->execute($app, $reasons);
+  }
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('error')
-            ->with('Unable to reject application @id: @message', [
-                '@id' => '404',
-                '@message' => 'Save failed',
-            ]);
+  public function testExecuteHandlesSaveException(): void {
+    $app = $this->createMock(ApplicationInterface::class);
+    $app->method('id')->willReturn('404');
+    $app->method('addApprovalStatus')->willReturn(TRUE);
+    $app->method('save')->willThrowException(new Exception('Save failed'));
 
-        $action = new RejectApplication([], 'reject_id', [], $this->createMock(EmailService::class), $this->getLoggerFactoryMock($logger));
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('error')
+      ->with('Unable to reject application @id: @message', [
+        '@id' => '404',
+        '@message' => 'Save failed',
+      ]);
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Failed to complete rejection process');
+    $action = new RejectApplication([],
+      'reject_id',
+      [],
+      $this->createMock(EmailService::class),
+      $this->getLoggerFactoryMock($logger));
 
-        $action->execute($app);
-    }
+    $this->expectException(Exception::class);
+    $this->expectExceptionMessage('Failed to complete rejection process');
 
-    public function testAccess(): void
-    {
-        $action = new RejectApplication([], 'reject_id', [], $this->createMock(EmailService::class), $this->getLoggerFactoryMock());
+    $action->execute($app);
+  }
 
-        $accountWithPerm = $this->createMock(AccountInterface::class);
-        $accountWithPerm->method('hasPermission')->with('reject applications')->willReturn(true);
+  public function testAccess(): void {
+    $action = new RejectApplication([],
+      'reject_id',
+      [],
+      $this->createMock(EmailService::class),
+      $this->getLoggerFactoryMock());
 
-        $accountWithoutPerm = $this->createMock(AccountInterface::class);
-        $accountWithoutPerm->method('hasPermission')->with('reject applications')->willReturn(false);
+    $accountWithPerm = $this->createMock(AccountInterface::class);
+    $accountWithPerm->method('hasPermission')->with('reject applications')->willReturn(TRUE);
 
-        $this->assertTrue($action->access(null, $accountWithPerm));
-        $this->assertFalse($action->access(null, $accountWithoutPerm));
+    $accountWithoutPerm = $this->createMock(AccountInterface::class);
+    $accountWithoutPerm->method('hasPermission')->with('reject applications')->willReturn(FALSE);
 
-        $result = $action->access(null, $accountWithPerm, true);
-        $this->assertInstanceOf(AccessResultInterface::class, $result);
-        $this->assertTrue($result->isAllowed());
-    }
+    $this->assertTrue($action->access(NULL, $accountWithPerm));
+    $this->assertFalse($action->access(NULL, $accountWithoutPerm));
+
+    $result = $action->access(NULL, $accountWithPerm, TRUE);
+    $this->assertInstanceOf(AccessResultInterface::class, $result);
+    $this->assertTrue($result->isAllowed());
+  }
+
 }

@@ -35,216 +35,234 @@ use Exception;
  * @group esn_membership_manager
  * @noinspection PhpUnnecessaryFullyQualifiedNameInspection
  */
-class GuestPassSectionTest extends MembershipManagerTestCase
-{
-    private const array PLUGIN_DEFINITION = [
-        'id' => 'guest',
-        'label' => 'Guest Passes',
-        'icon' => 'group_add',
-        'weight' => 30,
-    ];
+class GuestPassSectionTest extends MembershipManagerTestCase {
 
-    private GuestPassStorage $guestPassStorage;
-    private GuestPassService $guestPassService;
-    private MessengerInterface $messenger;
-    private LoggerChannelInterface $logger;
-    private GuestPassSection $section;
+  private const array PLUGIN_DEFINITION = [
+    'id' => 'guest',
+    'label' => 'Guest Passes',
+    'icon' => 'group_add',
+    'weight' => 30,
+  ];
 
-    /**
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     * @throws Exception
-     */
-    protected function setUp(): void
-    {
-        parent::setUp();
+  private GuestPassStorage $guestPassStorage;
 
-        $this->guestPassStorage = $this->createMock(GuestPassStorage::class);
-        $this->guestPassService = $this->createMock(GuestPassService::class);
-        $this->messenger = $this->createMock(MessengerInterface::class);
-        $this->logger = $this->createMock(LoggerChannelInterface::class);
+  private GuestPassService $guestPassService;
 
-        $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-        $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($this->guestPassStorage);
+  private MessengerInterface $messenger;
 
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'switch_guest_pass' => true,
-                'guest_pass_name' => 'ESN Guest Pass',
-            ],
-        ]);
+  private LoggerChannelInterface $logger;
 
-        $this->container->set('config.factory', $configFactory);
-        $this->container->set('entity_type.manager', $entityTypeManager);
-        $this->container->set('esn_membership_manager.guest_pass_service', $this->guestPassService);
-        $this->container->set('messenger', $this->messenger);
-        $this->container->set('logger.factory', $this->getLoggerFactoryMock($this->logger));
+  private GuestPassSection $section;
 
-        $this->section = GuestPassSection::create($this->container, [], 'guest', self::PLUGIN_DEFINITION);
-        $this->section->setStringTranslation($this->container->get('string_translation'));
-    }
+  /**
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   * @throws Exception
+   */
+  protected function setUp(): void {
+    parent::setUp();
 
-    /**
-     * Tests metadata, nav item, and applicability based on application approval.
-     */
-    public function testMetadataAndApplicability(): void
-    {
-        $this->assertSame('guest', $this->section->getID());
-        $this->assertSame(30, $this->section->getWeight());
+    $this->guestPassStorage = $this->createMock(GuestPassStorage::class);
+    $this->guestPassService = $this->createMock(GuestPassService::class);
+    $this->messenger = $this->createMock(MessengerInterface::class);
+    $this->logger = $this->createMock(LoggerChannelInterface::class);
 
-        $approved = $this->createMock(Application::class);
-        $approved->method('isApproved')->willReturn(true);
-        $this->assertTrue($this->section->isApplicable($approved));
-        $this->assertSame('group_add', $this->section->getNavItem($approved)->icon);
+    $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($this->guestPassStorage);
 
-        $pending = $this->createMock(Application::class);
-        $pending->method('isApproved')->willReturn(false);
-        $this->assertFalse($this->section->isApplicable($pending));
-    }
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'switch_guest_pass' => TRUE,
+        'guest_pass_name' => 'ESN Guest Pass',
+      ],
+    ]);
 
-    /**
-     * Tests build() with active passes covering days, single day, hours, sub-hour, and pending expiry formats.
-     * @throws Exception
-     */
-    public function testBuildWithActivePassesCoveringExpiryFormats(): void
-    {
-        $application = $this->createMock(Application::class);
-        $application->method('id')->willReturn('42');
+    $this->container->set('config.factory', $configFactory);
+    $this->container->set('entity_type.manager', $entityTypeManager);
+    $this->container->set('esn_membership_manager.guest_pass_service', $this->guestPassService);
+    $this->container->set('messenger', $this->messenger);
+    $this->container->set('logger.factory', $this->getLoggerFactoryMock($this->logger));
 
-        $daysPass = $this->createPassMock('Approved', new DrupalDateTime('-2 days'), 'Jane Doe', 'jane@example.com');
-        $oneDayPass = $this->createPassMock('Approved', new DrupalDateTime('-5 days -20 hours'), 'One Day', 'one@example.com');
-        $hoursPass = $this->createPassMock('Approved', new DrupalDateTime('-6 days -18 hours'), 'Few Hours', 'hours@example.com');
-        $underHourPass = $this->createPassMock('Approved', new DrupalDateTime('-6 days -23 hours -30 minutes'), 'Soon Exp', 'soon@example.com');
-        $pendingPass = $this->createPassMock('Pending', null, 'Bob Roe', 'bob@example.com');
+    $this->section = GuestPassSection::create($this->container, [], 'guest', self::PLUGIN_DEFINITION);
+    $this->section->setStringTranslation($this->container->get('string_translation'));
+  }
 
-        $this->guestPassStorage->method('getActiveByReferrerID')->with('42')->willReturn([
-            $daysPass,
-            $oneDayPass,
-            $hoursPass,
-            $underHourPass,
-            $pendingPass,
-        ]);
+  /**
+   * Tests metadata, nav item, and applicability based on application approval.
+   */
+  public function testMetadataAndApplicability(): void {
+    $this->assertSame('guest', $this->section->getID());
+    $this->assertSame(30, $this->section->getWeight());
 
-        $render = $this->section->build($application, new FormState())->toRenderArray();
-        $rows = $render['active']['table']['#rows'];
+    $approved = $this->createMock(Application::class);
+    $approved->method('isApproved')->willReturn(TRUE);
+    $this->assertTrue($this->section->isApplicable($approved));
+    $this->assertSame('group_add', $this->section->getNavItem($approved)->icon);
 
-        $this->assertCount(5, $rows);
-        $this->assertStringContainsString('Days', $rows[0]['expires_in']);
-        $this->assertSame('1 Day', $rows[1]['expires_in']);
-        $this->assertStringContainsString('Hours', $rows[2]['expires_in']);
-        $this->assertSame('> 1 Hour', $rows[3]['expires_in']);
-        $this->assertSame('-', $rows[4]['expires_in']);
+    $pending = $this->createMock(Application::class);
+    $pending->method('isApproved')->willReturn(FALSE);
+    $this->assertFalse($this->section->isApplicable($pending));
+  }
 
-        $this->assertArrayHasKey('request', $render);
-        $this->assertSame('guest', $render['request']['submit']['#dashboard_section']);
-        $this->assertSame(GuestPassSection::ACTION_REQUEST_PASS, $render['request']['submit']['#dashboard_action']);
-    }
+  /**
+   * Tests build() with active passes covering days, single day, hours, sub-hour, and pending expiry formats.
+   * @throws Exception
+   */
+  public function testBuildWithActivePassesCoveringExpiryFormats(): void {
+    $application = $this->createMock(Application::class);
+    $application->method('id')->willReturn('42');
 
-    /**
-     * Tests validateAction() for empty fields, filled fields, and unknown action names.
-     */
-    public function testValidateActionAllEmptyAllFilledAndUnknownAction(): void
-    {
-        $form = [];
-        $application = $this->createMock(Application::class);
+    $daysPass = $this->createPassMock('Approved', new DrupalDateTime('-2 days'), 'Jane Doe', 'jane@example.com');
+    $oneDayPass = $this->createPassMock(
+      'Approved',
+      new DrupalDateTime('-5 days -20 hours'),
+      'One Day',
+      'one@example.com',
+    );
+    $hoursPass = $this->createPassMock(
+      'Approved',
+      new DrupalDateTime('-6 days -18 hours'),
+      'Few Hours',
+      'hours@example.com',
+    );
+    $underHourPass = $this->createPassMock(
+      'Approved',
+      new DrupalDateTime('-6 days -23 hours -30 minutes'),
+      'Soon Exp',
+      'soon@example.com',
+    );
+    $pendingPass = $this->createPassMock('Pending', NULL, 'Bob Roe', 'bob@example.com');
 
-        $unknownActionState = new FormState();
-        $this->section->validateAction('unknown_action', $form, $unknownActionState, $application);
-        $this->assertFalse($unknownActionState->hasAnyErrors());
+    $this->guestPassStorage->method('getActiveByReferrerID')->with('42')->willReturn([
+      $daysPass,
+      $oneDayPass,
+      $hoursPass,
+      $underHourPass,
+      $pendingPass,
+    ]);
 
-        $emptyState = new FormState();
-        $this->section->validateAction(GuestPassSection::ACTION_REQUEST_PASS, $form, $emptyState, $application);
-        $this->assertTrue($emptyState->hasAnyErrors());
-        $this->assertArrayHasKey('guest_name', $emptyState->getErrors());
-        $this->assertArrayHasKey('checkbox_conduct', $emptyState->getErrors());
+    $render = $this->section->build($application, new FormState())->toRenderArray();
+    $rows = $render['active']['table']['#rows'];
 
-        $filledState = new FormState();
-        $filledState->setValues([
-            'guest_name' => 'John',
-            'guest_surname' => 'Doe',
-            'guest_email' => 'john@example.com',
-            'reason' => 'Visiting',
-            'checkbox_id' => 1,
-            'checkbox_conduct' => 1,
-        ]);
-        $this->section->validateAction(GuestPassSection::ACTION_REQUEST_PASS, $form, $filledState, $application);
-        $this->assertEmpty($filledState->getErrors());
-    }
+    $this->assertCount(5, $rows);
+    $this->assertStringContainsString('Days', $rows[0]['expires_in']);
+    $this->assertSame('1 Day', $rows[1]['expires_in']);
+    $this->assertStringContainsString('Hours', $rows[2]['expires_in']);
+    $this->assertSame('> 1 Hour', $rows[3]['expires_in']);
+    $this->assertSame('-', $rows[4]['expires_in']);
 
-    /**
-     * Tests submitAction() ignores unknown actions and incomplete field submissions.
-     */
-    public function testSubmitActionUnknownActionAndMissingFields(): void
-    {
-        $form = [];
-        $application = $this->createMock(Application::class);
+    $this->assertArrayHasKey('request', $render);
+    $this->assertSame('guest', $render['request']['submit']['#dashboard_section']);
+    $this->assertSame(GuestPassSection::ACTION_REQUEST_PASS, $render['request']['submit']['#dashboard_action']);
+  }
 
-        $this->guestPassService->expects($this->never())->method('requestGuestPass');
+  /**
+   * Tests validateAction() for empty fields, filled fields, and unknown action names.
+   */
+  public function testValidateActionAllEmptyAllFilledAndUnknownAction(): void {
+    $form = [];
+    $application = $this->createMock(Application::class);
 
-        $unknownState = new FormState();
-        $this->section->submitAction('unknown_action', $form, $unknownState, $application);
+    $unknownActionState = new FormState();
+    $this->section->validateAction('unknown_action', $form, $unknownActionState, $application);
+    $this->assertFalse($unknownActionState->hasAnyErrors());
 
-        $incompleteState = new FormState();
-        $incompleteState->setValues([
-            'guest_name' => 'John',
-            'guest_surname' => '',
-        ]);
-        $this->section->submitAction(GuestPassSection::ACTION_REQUEST_PASS, $form, $incompleteState, $application);
-    }
+    $emptyState = new FormState();
+    $this->section->validateAction(GuestPassSection::ACTION_REQUEST_PASS, $form, $emptyState, $application);
+    $this->assertTrue($emptyState->hasAnyErrors());
+    $this->assertArrayHasKey('guest_name', $emptyState->getErrors());
+    $this->assertArrayHasKey('checkbox_conduct', $emptyState->getErrors());
 
-    /**
-     * Tests submitAction() success and exception error reporting.
-     *
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     * @throws Exception
-     */
-    public function testSubmitActionSuccessAndException(): void
-    {
-        $form = [];
-        $application = $this->createMock(Application::class);
+    $filledState = new FormState();
+    $filledState->setValues([
+      'guest_name' => 'John',
+      'guest_surname' => 'Doe',
+      'guest_email' => 'john@example.com',
+      'reason' => 'Visiting',
+      'checkbox_id' => 1,
+      'checkbox_conduct' => 1,
+    ]);
+    $this->section->validateAction(GuestPassSection::ACTION_REQUEST_PASS, $form, $filledState, $application);
+    $this->assertEmpty($filledState->getErrors());
+  }
 
-        $formState = new FormState();
-        $formState->setValues([
-            'guest_name' => 'John',
-            'guest_surname' => 'Doe',
-            'guest_email' => 'john@example.com',
-            'reason' => 'Visiting friend',
-            'checkbox_id' => 1,
-            'checkbox_conduct' => 1,
-        ]);
+  /**
+   * Tests submitAction() ignores unknown actions and incomplete field submissions.
+   */
+  public function testSubmitActionUnknownActionAndMissingFields(): void {
+    $form = [];
+    $application = $this->createMock(Application::class);
 
-        $this->guestPassService->expects($this->once())
-            ->method('requestGuestPass')
-            ->with($application, 'John', 'Doe', 'john@example.com', 'Visiting friend');
+    $this->guestPassService->expects($this->never())->method('requestGuestPass');
 
-        $this->section->submitAction(GuestPassSection::ACTION_REQUEST_PASS, $form, $formState, $application);
+    $unknownState = new FormState();
+    $this->section->submitAction('unknown_action', $form, $unknownState, $application);
 
-        $failingService = $this->createMock(GuestPassService::class);
-        $failingService->expects($this->once())
-            ->method('requestGuestPass')
-            ->willThrowException(new Exception('Limit exceeded'));
+    $incompleteState = new FormState();
+    $incompleteState->setValues([
+      'guest_name' => 'John',
+      'guest_surname' => '',
+    ]);
+    $this->section->submitAction(GuestPassSection::ACTION_REQUEST_PASS, $form, $incompleteState, $application);
+  }
 
-        $this->logger->expects($this->once())
-            ->method('warning')
-            ->with('Could not request a Guest Pass. Limit exceeded');
-        $this->messenger->expects($this->once())
-            ->method('addError')
-            ->with($this->matchesString('Could not request a Guest Pass. Please try again later.'));
+  /**
+   * Tests submitAction() success and exception error reporting.
+   *
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   * @throws Exception
+   */
+  public function testSubmitActionSuccessAndException(): void {
+    $form = [];
+    $application = $this->createMock(Application::class);
 
-        $this->container->set('esn_membership_manager.guest_pass_service', $failingService);
-        $failingSection = GuestPassSection::create($this->container, [], 'guest', self::PLUGIN_DEFINITION);
-        $failingSection->setStringTranslation($this->container->get('string_translation'));
-        $failingSection->submitAction(GuestPassSection::ACTION_REQUEST_PASS, $form, $formState, $application);
-    }
+    $formState = new FormState();
+    $formState->setValues([
+      'guest_name' => 'John',
+      'guest_surname' => 'Doe',
+      'guest_email' => 'john@example.com',
+      'reason' => 'Visiting friend',
+      'checkbox_id' => 1,
+      'checkbox_conduct' => 1,
+    ]);
 
-    private function createPassMock(string $status, ?DrupalDateTime $dateApproved, string $fullName, string $email): GuestPass
-    {
-        $pass = $this->createMock(GuestPass::class);
-        $pass->method('getApprovalStatus')->willReturn($status);
-        $pass->method('getDateApproved')->willReturn($dateApproved);
-        $pass->method('getFullName')->willReturn($fullName);
-        $pass->method('getValue')->with(GuestPassField::Email)->willReturn($email);
-        return $pass;
-    }
+    $this->guestPassService->expects($this->once())
+      ->method('requestGuestPass')
+      ->with($application, 'John', 'Doe', 'john@example.com', 'Visiting friend');
+
+    $this->section->submitAction(GuestPassSection::ACTION_REQUEST_PASS, $form, $formState, $application);
+
+    $failingService = $this->createMock(GuestPassService::class);
+    $failingService->expects($this->once())
+      ->method('requestGuestPass')
+      ->willThrowException(new Exception('Limit exceeded'));
+
+    $this->logger->expects($this->once())
+      ->method('warning')
+      ->with('Could not request a Guest Pass. Limit exceeded');
+    $this->messenger->expects($this->once())
+      ->method('addError')
+      ->with($this->matchesString('Could not request a Guest Pass. Please try again later.'));
+
+    $this->container->set('esn_membership_manager.guest_pass_service', $failingService);
+    $failingSection = GuestPassSection::create($this->container, [], 'guest', self::PLUGIN_DEFINITION);
+    $failingSection->setStringTranslation($this->container->get('string_translation'));
+    $failingSection->submitAction(GuestPassSection::ACTION_REQUEST_PASS, $form, $formState, $application);
+  }
+
+  private function createPassMock(
+    string $status,
+    ?DrupalDateTime $dateApproved,
+    string $fullName,
+    string $email,
+  ): GuestPass {
+    $pass = $this->createMock(GuestPass::class);
+    $pass->method('getApprovalStatus')->willReturn($status);
+    $pass->method('getDateApproved')->willReturn($dateApproved);
+    $pass->method('getFullName')->willReturn($fullName);
+    $pass->method('getValue')->with(GuestPassField::Email)->willReturn($email);
+    return $pass;
+  }
+
 }

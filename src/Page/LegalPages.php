@@ -8,32 +8,29 @@ use Drupal\esn_membership_manager\Config\MembershipSettings;
 use Drupal\omnia\Config\OmniaSettings;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
-class LegalPages extends ControllerBase
-{
-    protected MembershipSettings $membershipSettings;
-    protected OmniaSettings $omniaSettings;
+class LegalPages extends ControllerBase {
 
-    public function __construct(
-        ConfigFactoryInterface $configFactory,
-    )
-    {
-        $this->membershipSettings = new MembershipSettings($configFactory);
-        $this->omniaSettings = new OmniaSettings($configFactory);
-    }
+  protected MembershipSettings $membershipSettings;
+  protected OmniaSettings $omniaSettings;
 
-    public static function create(ContainerInterface $container): self
-    {
-        /** @var ConfigFactoryInterface $configFactory */
-        $configFactory = $container->get('config.factory');
+  public function __construct(
+    ConfigFactoryInterface $configFactory,
+  ) {
+    $this->membershipSettings = new MembershipSettings($configFactory);
+    $this->omniaSettings = new OmniaSettings($configFactory);
+  }
 
-        return new static(
-            $configFactory,
-        );
-    }
+  public static function create(ContainerInterface $container): self {
+    /** @var ConfigFactoryInterface $configFactory */
+    $configFactory = $container->get('config.factory');
 
-    public function tosPage(): array
-    {
-        $content = "
+    return new static(
+      $configFactory,
+    );
+  }
+
+  public function tosPage(): array {
+    $content = "
       <h1>Terms of Service</h1>
       <p><b>Last Updated: </b>18/05/2026</p>
       <p>Welcome to the ESN Membership Manager platform. By applying for a membership, you agree to be bound by these Terms of Service.</p>
@@ -63,19 +60,18 @@ class LegalPages extends ControllerBase
       <p>We reserve the right to modify these Terms at any time. Continued use of the platform constitutes your consent to such changes.</p>
     ";
 
-        return [
-            '#type' => 'markup',
-            '#markup' => $content,
-        ];
-    }
+    return [
+      '#type' => 'markup',
+      '#markup' => $content,
+    ];
+  }
 
-    public function privacyPage(): array
-    {
-        $orgName = htmlspecialchars($this->omniaSettings->getOrganisationName() ?? '');
-        $passName = htmlspecialchars($this->membershipSettings->getPassName());
-        $contactEmail = htmlspecialchars($this->membershipSettings->getAdminEmailAddress() ?? '');
+  public function privacyPage(): array {
+    $orgName = htmlspecialchars($this->omniaSettings->getOrganisationName() ?? '');
+    $passName = htmlspecialchars($this->membershipSettings->getPassName());
+    $contactEmail = htmlspecialchars($this->membershipSettings->getAdminEmailAddress() ?? '');
 
-        $content = <<<HTML
+    $content = <<<HTML
             <h1>Privacy Policy</h1>
             <p><b>Last Updated: </b>26/10/2026</p>
             <p>This Privacy Policy explains how ESN Membership Manager ("we," "us," or "our"), operated by <strong>$orgName</strong> as the Data Controller under the General Data Protection Regulation (GDPR), collects, uses, shares, and protects your personal information when you use our platform to apply for, manage, and use your ESNcard, $passName, and associated guest passes.</p>
@@ -108,7 +104,7 @@ class LegalPages extends ControllerBase
                 <li>Validating active membership status at event entrances and integrating with our event ticketing platforms.</li>
                 <li>Processing membership fees securely via our payment gateway.</li>
             </ul>
-            
+
             <h3>4. Third-Party Integrations and Data Processors</h3>
             <p>We share data only with trusted third-party service providers acting as data processors or independent controllers where necessary to deliver core platform services:</p>
             <ul>
@@ -127,7 +123,7 @@ class LegalPages extends ControllerBase
 
             <h3>5. International Data Transfers</h3>
             <p>Certain third-party service providers (such as Google, Apple, or Stripe) may process or store data on servers located outside the European Economic Area (EEA). In such cases, we ensure that appropriate safeguards are in place—such as European Commission Standard Contractual Clauses (SCCs), adequacy decisions, or equivalent legally recognised frameworks—to ensure your personal data receives a level of protection essentially equivalent to that guaranteed within the European Union.</p>
-            
+
             <h3>6. Data Retention and Automated Deletion (GDPR Compliance)</h3>
             <p>We employ automated data minimisation and purge schedules to ensure personal data is never retained longer than necessary:</p>
             <ul>
@@ -164,9 +160,10 @@ class LegalPages extends ControllerBase
             </p>
     HTML;
 
-        return [
-            '#type' => 'markup',
-            '#markup' => $content,
-        ];
-    }
+    return [
+      '#type' => 'markup',
+      '#markup' => $content,
+    ];
+  }
+
 }

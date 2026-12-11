@@ -11,52 +11,49 @@ use Drupal\Tests\esn_membership_manager\Unit\MembershipManagerTestCase;
  * @uses   \Drupal\esn_membership_manager\Mail\MembershipEmailBase
  * @group esn_membership_manager
  */
-class PassConfirmationEmailTest extends MembershipManagerTestCase
-{
-    public function testGetKey(): void
-    {
-        $this->assertEquals('emm_pass_confirmation', PassConfirmationEmail::getKey());
-    }
+class PassConfirmationEmailTest extends MembershipManagerTestCase {
 
-    public function testGetSubject(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            'esn_membership_manager.settings' => [
-                'pass_name' => 'Custom Pass',
-            ],
-        ]);
+  public function testGetKey(): void {
+    $this->assertEquals('emm_pass_confirmation', PassConfirmationEmail::getKey());
+  }
 
-        $email = new PassConfirmationEmail(self::TEST_SECONDARY_FULL_NAME);
-        $email->inject($configFactory);
+  public function testGetSubject(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      'esn_membership_manager.settings' => [
+        'pass_name' => 'Custom Pass',
+      ],
+    ]);
 
-        $this->assertEquals('Custom Pass Application Received', $email->getSubject());
-    }
+    $email = new PassConfirmationEmail(self::TEST_SECONDARY_FULL_NAME);
+    $email->inject($configFactory);
 
-    public function testGetSubjectDefault(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            'esn_membership_manager.settings' => [],
-        ]);
+    $this->assertEquals('Custom Pass Application Received', $email->getSubject());
+  }
 
-        $email = new PassConfirmationEmail(self::TEST_SECONDARY_FULL_NAME);
-        $email->inject($configFactory);
+  public function testGetSubjectDefault(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      'esn_membership_manager.settings' => [],
+    ]);
 
-        $this->assertEquals('ESN Pass Application Received', $email->getSubject());
-    }
+    $email = new PassConfirmationEmail(self::TEST_SECONDARY_FULL_NAME);
+    $email->inject($configFactory);
 
-    public function testGetVariables(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            'esn_membership_manager.settings' => [],
-            'omnia.settings' => []
-        ]);
+    $this->assertEquals('ESN Pass Application Received', $email->getSubject());
+  }
 
-        $email = new PassConfirmationEmail(self::TEST_SECONDARY_FULL_NAME);
-        $email->inject($configFactory);
+  public function testGetVariables(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      'esn_membership_manager.settings' => [],
+      'omnia.settings' => [],
+    ]);
 
-        $variables = $email->getVariables();
+    $email = new PassConfirmationEmail(self::TEST_SECONDARY_FULL_NAME);
+    $email->inject($configFactory);
 
-        $this->assertArrayHasKey('name', $variables);
-        $this->assertEquals(self::TEST_SECONDARY_FULL_NAME, $variables['name']);
-    }
+    $variables = $email->getVariables();
+
+    $this->assertArrayHasKey('name', $variables);
+    $this->assertEquals(self::TEST_SECONDARY_FULL_NAME, $variables['name']);
+  }
+
 }

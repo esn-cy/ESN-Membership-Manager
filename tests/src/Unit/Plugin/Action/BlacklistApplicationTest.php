@@ -27,172 +27,196 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * @group esn_membership_manager
  * @noinspection PhpUnnecessaryFullyQualifiedNameInspection
  */
-class BlacklistApplicationTest extends MembershipManagerTestCase
-{
-    public function testCreateInstantiatesActionFromContainer(): void
-    {
-        $container = $this->createMock(ContainerInterface::class);
-        $container->method('get')->willReturnMap([
-            ['omnia.email_service', 1, $this->createMock(EmailService::class)],
-            ['logger.factory', 1, $this->getLoggerFactoryMock()],
-            ['esn_membership_manager.stripe_service', 1, $this->createMock(StripeService::class)],
-        ]);
+class BlacklistApplicationTest extends MembershipManagerTestCase {
 
-        $action = BlacklistApplication::create($container, [], 'esn_membership_manager_blacklist', []);
-        $this->assertInstanceOf(BlacklistApplication::class, $action);
-    }
+  public function testCreateInstantiatesActionFromContainer(): void {
+    $container = $this->createMock(ContainerInterface::class);
+    $container->method('get')->willReturnMap([
+      ['omnia.email_service', 1, $this->createMock(EmailService::class)],
+      ['logger.factory', 1, $this->getLoggerFactoryMock()],
+      ['esn_membership_manager.stripe_service', 1, $this->createMock(StripeService::class)],
+    ]);
 
-    /**
-     * @throws Exception
-     */
-    public function testExecuteWithEmptyApplicationDoesNothing(): void
-    {
-        $emailService = $this->createMock(EmailService::class);
-        $emailService->expects($this->never())->method('send');
+    $action = BlacklistApplication::create($container, [], 'esn_membership_manager_blacklist', []);
+    $this->assertInstanceOf(BlacklistApplication::class, $action);
+  }
 
-        $action = new BlacklistApplication([], 'blacklist_id', [], $emailService, $this->getLoggerFactoryMock(), $this->createMock(StripeService::class));
-        $action->execute();
-        $this->assertTrue(true);
-    }
+  /**
+   * @throws Exception
+   */
+  public function testExecuteWithEmptyApplicationDoesNothing(): void {
+    $emailService = $this->createMock(EmailService::class);
+    $emailService->expects($this->never())->method('send');
 
-    public function testExecuteThrowsWhenStatusCannotBeApplied(): void
-    {
-        $app = $this->createMock(ApplicationInterface::class);
-        $app->method('id')->willReturn('201');
-        $app->method('addApprovalStatus')
-            ->with(ApprovalStatuses::Blacklisted)
-            ->willReturn('This status cannot be applied to a pending application.');
+    $action = new BlacklistApplication([],
+      'blacklist_id',
+      [],
+      $emailService,
+      $this->getLoggerFactoryMock(),
+      $this->createMock(StripeService::class));
+    $action->execute();
+    $this->assertTrue(TRUE);
+  }
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('warning')
-            ->with('Application @id cannot be marked as blacklisted. @issues.', [
-                '@id' => '201',
-                '@issues' => 'This status cannot be applied to a pending application.',
-            ]);
+  public function testExecuteThrowsWhenStatusCannotBeApplied(): void {
+    $app = $this->createMock(ApplicationInterface::class);
+    $app->method('id')->willReturn('201');
+    $app->method('addApprovalStatus')
+      ->with(ApprovalStatuses::Blacklisted)
+      ->willReturn('This status cannot be applied to a pending application.');
 
-        $action = new BlacklistApplication([], 'blacklist_id', [], $this->createMock(EmailService::class), $this->getLoggerFactoryMock($logger), $this->createMock(StripeService::class));
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('warning')
+      ->with('Application @id cannot be marked as blacklisted. @issues.', [
+        '@id' => '201',
+        '@issues' => 'This status cannot be applied to a pending application.',
+      ]);
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('This status cannot be applied.');
+    $action = new BlacklistApplication([],
+      'blacklist_id',
+      [],
+      $this->createMock(EmailService::class),
+      $this->getLoggerFactoryMock($logger),
+      $this->createMock(StripeService::class));
 
-        $action->execute($app);
-    }
+    $this->expectException(Exception::class);
+    $this->expectExceptionMessage('This status cannot be applied.');
 
-    /**
-     * @throws Exception
-     */
-    public function testExecuteSuccessWithPaymentLinkDisabled(): void
-    {
-        $app = $this->createMock(ApplicationInterface::class);
-        $app->method('id')->willReturn('202');
-        $app->method('addApprovalStatus')->with(ApprovalStatuses::Blacklisted)->willReturn(true);
-        $app->expects($this->once())->method('save');
-        $app->method('getValue')->willReturnCallback(function ($field) {
-            return match ($field) {
-                ApplicationField::PaymentLinkID => 'plink_123',
-                ApplicationField::Name => 'Mario',
-                ApplicationField::Email => 'mario@example.com',
-                default => null,
-            };
-        });
+    $action->execute($app);
+  }
 
-        $stripeService = $this->createMock(StripeService::class);
-        $stripeService->expects($this->once())
-            ->method('disablePaymentLink')
-            ->with('plink_123');
+  /**
+   * @throws Exception
+   */
+  public function testExecuteSuccessWithPaymentLinkDisabled(): void {
+    $app = $this->createMock(ApplicationInterface::class);
+    $app->method('id')->willReturn('202');
+    $app->method('addApprovalStatus')->with(ApprovalStatuses::Blacklisted)->willReturn(TRUE);
+    $app->expects($this->once())->method('save');
+    $app->method('getValue')->willReturnCallback(function ($field) {
+      return match ($field) {
+        ApplicationField::PaymentLinkID => 'plink_123',
+        ApplicationField::Name => 'Mario',
+        ApplicationField::Email => 'mario@example.com',
+        default => NULL,
+      };
+    });
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('notice')
-            ->with('Blacklisted application @id', ['@id' => '202']);
+    $stripeService = $this->createMock(StripeService::class);
+    $stripeService->expects($this->once())
+      ->method('disablePaymentLink')
+      ->with('plink_123');
 
-        $emailService = $this->createMock(EmailService::class);
-        $emailService->expects($this->once())
-            ->method('send')
-            ->with(
-                'mario@example.com',
-                $this->callback(function (BlacklistEmail $email) {
-                    $this->assertSame('Mario', $email->getVariables()['name']);
-                    return true;
-                })
-            );
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('notice')
+      ->with('Blacklisted application @id', ['@id' => '202']);
 
-        $action = new BlacklistApplication([], 'blacklist_id', [], $emailService, $this->getLoggerFactoryMock($logger), $stripeService);
-        $action->execute($app);
-    }
+    $emailService = $this->createMock(EmailService::class);
+    $emailService->expects($this->once())
+      ->method('send')
+      ->with(
+        'mario@example.com',
+        $this->callback(function (BlacklistEmail $email) {
+          $this->assertSame('Mario', $email->getVariables()['name']);
+          return TRUE;
+        }),
+      );
 
-    /**
-     * @throws Exception
-     */
-    public function testExecuteIgnoresStripeExceptionWhenDisablingPaymentLink(): void
-    {
-        $app = $this->createMock(ApplicationInterface::class);
-        $app->method('id')->willReturn('203');
-        $app->method('addApprovalStatus')->with(ApprovalStatuses::Blacklisted)->willReturn(true);
-        $app->expects($this->once())->method('save');
-        $app->method('getValue')->willReturnCallback(function ($field) {
-            return match ($field) {
-                ApplicationField::PaymentLinkID => 'plink_err',
-                ApplicationField::Name => 'Luigi',
-                ApplicationField::Email => 'luigi@example.com',
-                default => null,
-            };
-        });
+    $action = new BlacklistApplication([],
+      'blacklist_id',
+      [],
+      $emailService,
+      $this->getLoggerFactoryMock($logger),
+      $stripeService);
+    $action->execute($app);
+  }
 
-        $stripeService = $this->createMock(StripeService::class);
-        $stripeService->method('disablePaymentLink')
-            ->willThrowException(new Exception('Stripe connection lost'));
+  /**
+   * @throws Exception
+   */
+  public function testExecuteIgnoresStripeExceptionWhenDisablingPaymentLink(): void {
+    $app = $this->createMock(ApplicationInterface::class);
+    $app->method('id')->willReturn('203');
+    $app->method('addApprovalStatus')->with(ApprovalStatuses::Blacklisted)->willReturn(TRUE);
+    $app->expects($this->once())->method('save');
+    $app->method('getValue')->willReturnCallback(function ($field) {
+      return match ($field) {
+        ApplicationField::PaymentLinkID => 'plink_err',
+        ApplicationField::Name => 'Luigi',
+        ApplicationField::Email => 'luigi@example.com',
+        default => NULL,
+      };
+    });
 
-        $emailService = $this->createMock(EmailService::class);
-        $emailService->expects($this->once())->method('send');
+    $stripeService = $this->createMock(StripeService::class);
+    $stripeService->method('disablePaymentLink')
+      ->willThrowException(new Exception('Stripe connection lost'));
 
-        $action = new BlacklistApplication([], 'blacklist_id', [], $emailService, $this->getLoggerFactoryMock(), $stripeService);
-        $action->execute($app);
-    }
+    $emailService = $this->createMock(EmailService::class);
+    $emailService->expects($this->once())->method('send');
 
-    public function testExecuteHandlesSaveException(): void
-    {
-        $app = $this->createMock(ApplicationInterface::class);
-        $app->method('id')->willReturn('204');
-        $app->method('addApprovalStatus')->with(ApprovalStatuses::Blacklisted)->willReturn(true);
-        $app->method('getValue')->with(ApplicationField::PaymentLinkID)->willReturn(null);
-        $app->method('save')->willThrowException(new Exception('Database error on save'));
+    $action = new BlacklistApplication([],
+      'blacklist_id',
+      [],
+      $emailService,
+      $this->getLoggerFactoryMock(),
+      $stripeService);
+    $action->execute($app);
+  }
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('error')
-            ->with('Unable to blacklist application @id: @message', [
-                '@id' => '204',
-                '@message' => 'Database error on save',
-            ]);
+  public function testExecuteHandlesSaveException(): void {
+    $app = $this->createMock(ApplicationInterface::class);
+    $app->method('id')->willReturn('204');
+    $app->method('addApprovalStatus')->with(ApprovalStatuses::Blacklisted)->willReturn(TRUE);
+    $app->method('getValue')->with(ApplicationField::PaymentLinkID)->willReturn(NULL);
+    $app->method('save')->willThrowException(new Exception('Database error on save'));
 
-        $emailService = $this->createMock(EmailService::class);
-        $emailService->expects($this->never())->method('send');
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('error')
+      ->with('Unable to blacklist application @id: @message', [
+        '@id' => '204',
+        '@message' => 'Database error on save',
+      ]);
 
-        $action = new BlacklistApplication([], 'blacklist_id', [], $emailService, $this->getLoggerFactoryMock($logger), $this->createMock(StripeService::class));
+    $emailService = $this->createMock(EmailService::class);
+    $emailService->expects($this->never())->method('send');
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Failed to complete blacklisting process');
+    $action = new BlacklistApplication([],
+      'blacklist_id',
+      [],
+      $emailService,
+      $this->getLoggerFactoryMock($logger),
+      $this->createMock(StripeService::class));
 
-        $action->execute($app);
-    }
+    $this->expectException(Exception::class);
+    $this->expectExceptionMessage('Failed to complete blacklisting process');
 
-    public function testAccess(): void
-    {
-        $action = new BlacklistApplication([], 'blacklist_id', [], $this->createMock(EmailService::class), $this->getLoggerFactoryMock(), $this->createMock(StripeService::class));
+    $action->execute($app);
+  }
 
-        $accountWithPerm = $this->createMock(AccountInterface::class);
-        $accountWithPerm->method('hasPermission')->with('blacklist applications')->willReturn(true);
+  public function testAccess(): void {
+    $action = new BlacklistApplication([],
+      'blacklist_id',
+      [],
+      $this->createMock(EmailService::class),
+      $this->getLoggerFactoryMock(),
+      $this->createMock(StripeService::class));
 
-        $accountWithoutPerm = $this->createMock(AccountInterface::class);
-        $accountWithoutPerm->method('hasPermission')->with('blacklist applications')->willReturn(false);
+    $accountWithPerm = $this->createMock(AccountInterface::class);
+    $accountWithPerm->method('hasPermission')->with('blacklist applications')->willReturn(TRUE);
 
-        $this->assertTrue($action->access(null, $accountWithPerm));
-        $this->assertFalse($action->access(null, $accountWithoutPerm));
+    $accountWithoutPerm = $this->createMock(AccountInterface::class);
+    $accountWithoutPerm->method('hasPermission')->with('blacklist applications')->willReturn(FALSE);
 
-        $result = $action->access(null, $accountWithPerm, true);
-        $this->assertInstanceOf(AccessResultInterface::class, $result);
-        $this->assertTrue($result->isAllowed());
-    }
+    $this->assertTrue($action->access(NULL, $accountWithPerm));
+    $this->assertFalse($action->access(NULL, $accountWithoutPerm));
+
+    $result = $action->access(NULL, $accountWithPerm, TRUE);
+    $this->assertInstanceOf(AccessResultInterface::class, $result);
+    $this->assertTrue($result->isAllowed());
+  }
+
 }

@@ -21,131 +21,139 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 
-class AppleAuthController extends AppleAuthControllerBase
-{
-    protected ApplicationStorage $applicationStorage;
-    protected Connection $database;
-    protected MembershipSettings $membershipSettings;
+class AppleAuthController extends AppleAuthControllerBase {
 
-    /**
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     */
-    public function __construct(
-        EntityTypeManagerInterface    $entityTypeManager,
-        Connection                    $database,
-        ConfigFactoryInterface        $configFactory,
-        Settings                      $settings,
-        CacheBackendInterface         $cache,
-        ClientInterface               $httpClient,
-        LoggerChannelFactoryInterface $loggerFactory,
-    )
-    {
-        parent::__construct($httpClient, $settings, $cache, $loggerFactory);
+  protected ApplicationStorage $applicationStorage;
+  protected Connection $database;
+  protected MembershipSettings $membershipSettings;
 
-        /** @var ApplicationStorage $applicationStorage */
-        $applicationStorage = $entityTypeManager->getStorage('membership_application');
+  /**
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   */
+  public function __construct(
+    EntityTypeManagerInterface $entityTypeManager,
+    Connection $database,
+    ConfigFactoryInterface $configFactory,
+    Settings $settings,
+    CacheBackendInterface $cache,
+    ClientInterface $httpClient,
+    LoggerChannelFactoryInterface $loggerFactory,
+  ) {
+    parent::__construct($httpClient, $settings, $cache, $loggerFactory);
 
-        $this->applicationStorage = $applicationStorage;
-        $this->database = $database;
-        $this->membershipSettings = new MembershipSettings($configFactory);
-    }
+    /** @var ApplicationStorage $applicationStorage */
+    $applicationStorage = $entityTypeManager->getStorage('membership_application');
 
-    /**
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     */
-    public static function create(ContainerInterface $container): self
-    {
-        /** @var EntityTypeManagerInterface $entityTypeManager */
-        $entityTypeManager = $container->get('entity_type.manager');
+    $this->applicationStorage = $applicationStorage;
+    $this->database = $database;
+    $this->membershipSettings = new MembershipSettings($configFactory);
+  }
 
-        /** @var Connection $database */
-        $database = $container->get('database');
+  /**
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   */
+  public static function create(ContainerInterface $container): self {
+    /** @var EntityTypeManagerInterface $entityTypeManager */
+    $entityTypeManager = $container->get('entity_type.manager');
 
-        /** @var ConfigFactoryInterface $configFactory */
-        $configFactory = $container->get('config.factory');
+    /** @var Connection $database */
+    $database = $container->get('database');
 
-        /** @var Settings $settings */
-        $settings = $container->get('settings');
+    /** @var ConfigFactoryInterface $configFactory */
+    $configFactory = $container->get('config.factory');
 
-        /** @var CacheBackendInterface $cache */
-        $cache = $container->get('cache.default');
+    /** @var Settings $settings */
+    $settings = $container->get('settings');
 
-        /** @var ClientInterface $httpClient */
-        $httpClient = $container->get('http_client');
+    /** @var CacheBackendInterface $cache */
+    $cache = $container->get('cache.default');
 
-        /** @var LoggerChannelFactoryInterface $loggerFactory */
-        $loggerFactory = $container->get('logger.factory');
+    /** @var ClientInterface $httpClient */
+    $httpClient = $container->get('http_client');
 
-        return new static(
-            $entityTypeManager,
-            $database,
-            $configFactory,
-            $settings,
-            $cache,
-            $httpClient,
-            $loggerFactory,
-        );
-    }
+    /** @var LoggerChannelFactoryInterface $loggerFactory */
+    $loggerFactory = $container->get('logger.factory');
 
-    protected function getClientID(): string
-    {
-        return $this->membershipSettings->getAppleAuthClientID() ?? '';
-    }
+    return new static(
+      $entityTypeManager,
+      $database,
+      $configFactory,
+      $settings,
+      $cache,
+      $httpClient,
+      $loggerFactory,
+    );
+  }
 
-    protected function getRedirectURI(Request $request): string
-    {
-        return Url::fromRoute('esn_membership_manager.apple_auth', [], ['absolute' => TRUE])->toString();
-    }
+  protected function getClientID(): string {
+    return $this->membershipSettings->getAppleAuthClientID() ?? '';
+  }
 
-    protected function onAppleAuthSuccess(string|TranslatableMarkup $email, array $payload, ?array $stateData, Request $request): RedirectResponse
-    {
-        $type = $stateData['type'] ?? 'login';
-        $session = $request->getSession();
-        $emailExists = $this->applicationStorage->countByEmail($email) > 0;
+  protected function getRedirectURI(Request $request): string {
+    return Url::fromRoute('esn_membership_manager.apple_auth', [], ['absolute' => TRUE])->toString();
+  }
 
-        switch ($type) {
-            case 'login':
-                if (!$emailExists) {
-                    $this->messenger()->addError($this->t('No application was found for this Apple account. Please apply first.'));
-                    return $this->redirect('esn_membership_manager.apply');
-                }
-                $session->migrate();
-                $session->set('login_verified_email', $email);
-                $session->set('login_email_authentication_data', ['auth_success' => true, 'email' => $email]);
-                return $this->redirect('esn_membership_manager.dashboard');
-            case 'register':
-                if ($emailExists) {
-                    $this->messenger()->addError($this->t('An application with this email already exists. Please log in instead.'));
-                    return $this->redirect('esn_membership_manager.dashboard');
-                }
+  protected function onAppleAuthSuccess(
+    string|TranslatableMarkup $email,
+    array $payload,
+    ?array $stateData,
+    Request $request,
+  ): RedirectResponse {
+    $type = $stateData['type'] ?? 'login';
+    $session = $request->getSession();
+    $emailExists = $this->applicationStorage->countByEmail($email) > 0;
 
-                $this->database->merge('esn_membership_manager_in_progress_applications')
-                    ->key('email', $email)
-                    ->fields(['date_created' => (new DrupalDateTime())->format('Y-m-d\TH:i:s')])
-                    ->execute();
-
-                $session->migrate();
-                $session->set('register_verified_email', $email);
-                $session->set('register_email_authentication_data', ['auth_success' => true, 'email' => $email]);
-
-                $savedData = $session->get('application_form_saved_data', []);
-                $savedData['email'] = $email;
-                $session->set('application_form_saved_data', $savedData);
-
-                $this->messenger()->addStatus($this->t('Successfully authenticated with Apple.'));
-                return $this->redirect('esn_membership_manager.apply');
+    switch ($type) {
+      case 'login':
+        if (!$emailExists) {
+          $this->messenger()->addError(
+            $this->t('No application was found for this Apple account. Please apply first.'),
+          );
+          return $this->redirect('esn_membership_manager.apply');
+        }
+        $session->migrate();
+        $session->set('login_verified_email', $email);
+        $session->set('login_email_authentication_data', ['auth_success' => TRUE, 'email' => $email]);
+        return $this->redirect('esn_membership_manager.dashboard');
+      case 'register':
+        if ($emailExists) {
+          $this->messenger()->addError(
+            $this->t('An application with this email already exists. Please log in instead.'),
+          );
+          return $this->redirect('esn_membership_manager.dashboard');
         }
 
-        $this->messenger()->addError($this->t('Something went wrong. Please try again later.'));
-        return $this->redirect('esn_membership_manager.about');
+        $this->database->merge('esn_membership_manager_in_progress_applications')
+          ->key('email', $email)
+          ->fields(['date_created' => (new DrupalDateTime())->format('Y-m-d\TH:i:s')])
+          ->execute();
+
+        $session->migrate();
+        $session->set('register_verified_email', $email);
+        $session->set('register_email_authentication_data', ['auth_success' => TRUE, 'email' => $email]);
+
+        $savedData = $session->get('application_form_saved_data', []);
+        $savedData['email'] = $email;
+        $session->set('application_form_saved_data', $savedData);
+
+        $this->messenger()->addStatus($this->t('Successfully authenticated with Apple.'));
+        return $this->redirect('esn_membership_manager.apply');
     }
 
-    protected function onAppleAuthFailure(string|TranslatableMarkup $errorMessage, ?array $stateData, Request $request): RedirectResponse
-    {
-        $this->messenger()->addError($errorMessage);
-        $type = $stateData['type'] ?? 'login';
-        return $this->redirect($type === 'register' ? 'esn_membership_manager.apply' : 'esn_membership_manager.dashboard');
-    }
+    $this->messenger()->addError($this->t('Something went wrong. Please try again later.'));
+    return $this->redirect('esn_membership_manager.about');
+  }
+
+  protected function onAppleAuthFailure(
+    string|TranslatableMarkup $errorMessage,
+    ?array $stateData,
+    Request $request,
+  ): RedirectResponse {
+    $this->messenger()->addError($errorMessage);
+    $type = $stateData['type'] ?? 'login';
+    return $this->redirect($type === 'register' ? 'esn_membership_manager.apply' : 'esn_membership_manager.dashboard');
+  }
+
 }

@@ -29,343 +29,332 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * @covers \Drupal\esn_membership_manager\Form\ViewGuestPassesForm
  * @group esn_membership_manager
  */
-class ViewGuestPassesFormTest extends MembershipManagerTestCase
-{
-    private GuestPassStorage $guestPassStorage;
-    private ApproveGuestPass $approveGuestPass;
-    private MessengerInterface $messenger;
-    private ViewGuestPassesForm $form;
+class ViewGuestPassesFormTest extends MembershipManagerTestCase {
 
-    /**
-     * @throws PluginException
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     * @throws Exception
-     */
-    protected function setUp(): void
-    {
-        parent::setUp();
+  private GuestPassStorage $guestPassStorage;
 
-        $this->guestPassStorage = $this->createMock(GuestPassStorage::class);
-        $this->approveGuestPass = $this->createMock(ApproveGuestPass::class);
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $this->messenger = $this->createMock(MessengerInterface::class);
+  private ApproveGuestPass $approveGuestPass;
 
-        $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-        $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($this->guestPassStorage);
+  private MessengerInterface $messenger;
 
-        $actionManager = $this->createMock(ActionManager::class);
-        $actionManager->method('createInstance')->with('esn_membership_manager_approve_guest')->willReturn($this->approveGuestPass);
+  private ViewGuestPassesForm $form;
 
-        $requestStack = new RequestStack();
-        $requestStack->push(new Request());
+  /**
+   * @throws PluginException
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   * @throws Exception
+   */
+  protected function setUp(): void {
+    parent::setUp();
 
-        $this->container->set('entity_type.manager', $entityTypeManager);
-        $this->container->set('plugin.manager.action', $actionManager);
-        $this->container->set('logger.factory', $this->getLoggerFactoryMock($logger));
-        $this->container->set('messenger', $this->messenger);
-        $this->container->set('request_stack', $requestStack);
+    $this->guestPassStorage = $this->createMock(GuestPassStorage::class);
+    $this->approveGuestPass = $this->createMock(ApproveGuestPass::class);
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $this->messenger = $this->createMock(MessengerInterface::class);
 
-        $this->form = new ViewGuestPassesForm(
-            $entityTypeManager,
-            $actionManager,
-            $this->getLoggerFactoryMock($logger)
-        );
-        $this->form->setMessenger($this->messenger);
-        $this->form->setStringTranslation($this->container->get('string_translation'));
-        $this->form->setRequestStack($requestStack);
-    }
+    $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($this->guestPassStorage);
 
-    public function testGetFormId(): void
-    {
-        $this->assertEquals('esn_membership_manager_view_guest_passes', $this->form->getFormId());
-    }
+    $actionManager = $this->createMock(ActionManager::class);
+    $actionManager->method('createInstance')->with('esn_membership_manager_approve_guest')->willReturn(
+      $this->approveGuestPass,
+    );
 
-    /**
-     * @throws PluginException
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     */
-    public function testCreate(): void
-    {
-        $form = ViewGuestPassesForm::create($this->container);
-        $this->assertInstanceOf(ViewGuestPassesForm::class, $form);
-    }
+    $requestStack = new RequestStack();
+    $requestStack->push(new Request());
 
-    public function testFilterFormSubmitWithAllParams(): void
-    {
-        $form = [];
-        $formState = new FormState();
-        $formState->setValues([
-            'search' => 'john',
-            'status' => 'Pending',
-            'sort_by' => 'created',
-            'sort_order' => 'DESC',
-        ]);
+    $this->container->set('entity_type.manager', $entityTypeManager);
+    $this->container->set('plugin.manager.action', $actionManager);
+    $this->container->set('logger.factory', $this->getLoggerFactoryMock($logger));
+    $this->container->set('messenger', $this->messenger);
+    $this->container->set('request_stack', $requestStack);
 
-        $this->form->filterFormSubmit($form, $formState);
+    $this->form = new ViewGuestPassesForm(
+      $entityTypeManager,
+      $actionManager,
+      $this->getLoggerFactoryMock($logger),
+    );
+    $this->form->setMessenger($this->messenger);
+    $this->form->setStringTranslation($this->container->get('string_translation'));
+    $this->form->setRequestStack($requestStack);
+  }
 
-        $redirect = $formState->getRedirect();
-        $this->assertNotNull($redirect);
-        $this->assertEquals('esn_membership_manager.view_guest_passes', $redirect->getRouteName());
-        $this->assertEquals([
-            'search' => 'john',
-            'status' => 'Pending',
-            'sort_by' => 'created',
-            'sort_order' => 'DESC',
-        ], $redirect->getOptions()['query']);
-    }
+  public function testGetFormId(): void {
+    $this->assertEquals('esn_membership_manager_view_guest_passes', $this->form->getFormId());
+  }
 
-    public function testFilterFormSubmitWithEmptyParams(): void
-    {
-        $form = [];
-        $formState = new FormState();
-        $formState->setValues([
-            'search' => '',
-            'status' => '',
-            'sort_by' => '',
-            'sort_order' => '',
-        ]);
+  /**
+   * @throws PluginException
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   */
+  public function testCreate(): void {
+    $form = ViewGuestPassesForm::create($this->container);
+    $this->assertInstanceOf(ViewGuestPassesForm::class, $form);
+  }
 
-        $this->form->filterFormSubmit($form, $formState);
+  public function testFilterFormSubmitWithAllParams(): void {
+    $form = [];
+    $formState = new FormState();
+    $formState->setValues([
+      'search' => 'john',
+      'status' => 'Pending',
+      'sort_by' => 'created',
+      'sort_order' => 'DESC',
+    ]);
 
-        $redirect = $formState->getRedirect();
-        $this->assertNotNull($redirect);
-        $this->assertEquals('esn_membership_manager.view_guest_passes', $redirect->getRouteName());
-        $this->assertEquals([], $redirect->getOptions()['query']);
-    }
+    $this->form->filterFormSubmit($form, $formState);
 
-    public function testFilterFormReset(): void
-    {
-        $form = [];
-        $formState = new FormState();
+    $redirect = $formState->getRedirect();
+    $this->assertNotNull($redirect);
+    $this->assertEquals('esn_membership_manager.view_guest_passes', $redirect->getRouteName());
+    $this->assertEquals([
+      'search' => 'john',
+      'status' => 'Pending',
+      'sort_by' => 'created',
+      'sort_order' => 'DESC',
+    ], $redirect->getOptions()['query']);
+  }
 
-        $this->form->filterFormReset($form, $formState);
+  public function testFilterFormSubmitWithEmptyParams(): void {
+    $form = [];
+    $formState = new FormState();
+    $formState->setValues([
+      'search' => '',
+      'status' => '',
+      'sort_by' => '',
+      'sort_order' => '',
+    ]);
 
-        $redirect = $formState->getRedirect();
-        $this->assertNotNull($redirect);
-        $this->assertEquals('esn_membership_manager.view_guest_passes', $redirect->getRouteName());
-        $this->assertEquals([], $redirect->getOptions()['query']);
-    }
+    $this->form->filterFormSubmit($form, $formState);
 
-    public function testApproveGuestPassIgnoredWhenTriggerDoesNotMatch(): void
-    {
-        $form = [];
-        $formState = new FormState();
-        $formState->setTriggeringElement(['#name' => 'other_button']);
+    $redirect = $formState->getRedirect();
+    $this->assertNotNull($redirect);
+    $this->assertEquals('esn_membership_manager.view_guest_passes', $redirect->getRouteName());
+    $this->assertEquals([], $redirect->getOptions()['query']);
+  }
 
-        $this->guestPassStorage->expects($this->never())->method('load');
-        $this->form->approveGuestPass($form, $formState);
-        $this->assertFalse($formState->isRebuilding());
-    }
+  public function testFilterFormReset(): void {
+    $form = [];
+    $formState = new FormState();
 
-    public function testApproveGuestPassWhenNotFound(): void
-    {
-        $form = [];
-        $formState = new FormState();
-        $formState->setTriggeringElement(['#name' => 'approve_10']);
+    $this->form->filterFormReset($form, $formState);
 
-        $this->guestPassStorage->expects($this->once())
-            ->method('load')
-            ->with('10')
-            ->willReturn(null);
+    $redirect = $formState->getRedirect();
+    $this->assertNotNull($redirect);
+    $this->assertEquals('esn_membership_manager.view_guest_passes', $redirect->getRouteName());
+    $this->assertEquals([], $redirect->getOptions()['query']);
+  }
 
-        $this->messenger->expects($this->never())->method('addStatus');
-        $this->messenger->expects($this->never())->method('addError');
+  public function testApproveGuestPassIgnoredWhenTriggerDoesNotMatch(): void {
+    $form = [];
+    $formState = new FormState();
+    $formState->setTriggeringElement(['#name' => 'other_button']);
 
-        $this->form->approveGuestPass($form, $formState);
-        $this->assertTrue($formState->isRebuilding());
-    }
+    $this->guestPassStorage->expects($this->never())->method('load');
+    $this->form->approveGuestPass($form, $formState);
+    $this->assertFalse($formState->isRebuilding());
+  }
 
-    public function testApproveGuestPassSuccess(): void
-    {
-        $form = [];
-        $formState = new FormState();
-        $formState->setTriggeringElement(['#name' => 'approve_10']);
+  public function testApproveGuestPassWhenNotFound(): void {
+    $form = [];
+    $formState = new FormState();
+    $formState->setTriggeringElement(['#name' => 'approve_10']);
 
-        $guestPass = $this->createMock(GuestPass::class);
-        $this->approveGuestPass->expects($this->once())
-            ->method('execute')
-            ->with($guestPass);
+    $this->guestPassStorage->expects($this->once())
+      ->method('load')
+      ->with('10')
+      ->willReturn(NULL);
 
-        $this->guestPassStorage->expects($this->once())
-            ->method('load')
-            ->with('10')
-            ->willReturn($guestPass);
+    $this->messenger->expects($this->never())->method('addStatus');
+    $this->messenger->expects($this->never())->method('addError');
 
-        $this->messenger->expects($this->once())
-            ->method('addStatus')
-            ->with($this->matchesString('Guest Pass successfully approved.'));
+    $this->form->approveGuestPass($form, $formState);
+    $this->assertTrue($formState->isRebuilding());
+  }
 
-        $this->form->approveGuestPass($form, $formState);
-        $this->assertTrue($formState->isRebuilding());
-    }
+  public function testApproveGuestPassSuccess(): void {
+    $form = [];
+    $formState = new FormState();
+    $formState->setTriggeringElement(['#name' => 'approve_10']);
 
-    public function testApproveGuestPassException(): void
-    {
-        $form = [];
-        $formState = new FormState();
-        $formState->setTriggeringElement(['#name' => 'approve_10']);
+    $guestPass = $this->createMock(GuestPass::class);
+    $this->approveGuestPass->expects($this->once())
+      ->method('execute')
+      ->with($guestPass);
 
-        $this->guestPassStorage->expects($this->once())
-            ->method('load')
-            ->with('10')
-            ->willThrowException(new Exception('Storage load failed'));
+    $this->guestPassStorage->expects($this->once())
+      ->method('load')
+      ->with('10')
+      ->willReturn($guestPass);
 
-        $this->messenger->expects($this->once())
-            ->method('addError')
-            ->with($this->matchesString('Failed to approve Guest Pass: Storage load failed'));
+    $this->messenger->expects($this->once())
+      ->method('addStatus')
+      ->with($this->matchesString('Guest Pass successfully approved.'));
 
-        $this->form->approveGuestPass($form, $formState);
-        $this->assertTrue($formState->isRebuilding());
-    }
+    $this->form->approveGuestPass($form, $formState);
+    $this->assertTrue($formState->isRebuilding());
+  }
 
-    public function testDeleteGuestPassIgnoredWhenTriggerDoesNotMatch(): void
-    {
-        $form = [];
-        $formState = new FormState();
-        $formState->setTriggeringElement(['#name' => 'other_button']);
+  public function testApproveGuestPassException(): void {
+    $form = [];
+    $formState = new FormState();
+    $formState->setTriggeringElement(['#name' => 'approve_10']);
 
-        $this->guestPassStorage->expects($this->never())->method('load');
-        $this->form->deleteGuestPass($form, $formState);
-        $this->assertFalse($formState->isRebuilding());
-    }
+    $this->guestPassStorage->expects($this->once())
+      ->method('load')
+      ->with('10')
+      ->willThrowException(new Exception('Storage load failed'));
 
-    public function testDeleteGuestPassWhenNotFound(): void
-    {
-        $form = [];
-        $formState = new FormState();
-        $formState->setTriggeringElement(['#name' => 'delete_20']);
+    $this->messenger->expects($this->once())
+      ->method('addError')
+      ->with($this->matchesString('Failed to approve Guest Pass: Storage load failed'));
 
-        $this->guestPassStorage->expects($this->once())
-            ->method('load')
-            ->with('20')
-            ->willReturn(null);
+    $this->form->approveGuestPass($form, $formState);
+    $this->assertTrue($formState->isRebuilding());
+  }
 
-        $this->messenger->expects($this->never())->method('addStatus');
-        $this->messenger->expects($this->never())->method('addError');
+  public function testDeleteGuestPassIgnoredWhenTriggerDoesNotMatch(): void {
+    $form = [];
+    $formState = new FormState();
+    $formState->setTriggeringElement(['#name' => 'other_button']);
 
-        $this->form->deleteGuestPass($form, $formState);
-        $this->assertTrue($formState->isRebuilding());
-    }
+    $this->guestPassStorage->expects($this->never())->method('load');
+    $this->form->deleteGuestPass($form, $formState);
+    $this->assertFalse($formState->isRebuilding());
+  }
 
-    public function testDeleteGuestPassSuccess(): void
-    {
-        $form = [];
-        $formState = new FormState();
-        $formState->setTriggeringElement(['#name' => 'delete_20']);
+  public function testDeleteGuestPassWhenNotFound(): void {
+    $form = [];
+    $formState = new FormState();
+    $formState->setTriggeringElement(['#name' => 'delete_20']);
 
-        $guestPass = $this->createMock(GuestPass::class);
-        $guestPass->expects($this->once())->method('delete');
+    $this->guestPassStorage->expects($this->once())
+      ->method('load')
+      ->with('20')
+      ->willReturn(NULL);
 
-        $this->guestPassStorage->expects($this->once())
-            ->method('load')
-            ->with('20')
-            ->willReturn($guestPass);
+    $this->messenger->expects($this->never())->method('addStatus');
+    $this->messenger->expects($this->never())->method('addError');
 
-        $this->messenger->expects($this->once())
-            ->method('addStatus')
-            ->with($this->matchesString('Guest Pass successfully deleted.'));
+    $this->form->deleteGuestPass($form, $formState);
+    $this->assertTrue($formState->isRebuilding());
+  }
 
-        $this->form->deleteGuestPass($form, $formState);
-        $this->assertTrue($formState->isRebuilding());
-    }
+  public function testDeleteGuestPassSuccess(): void {
+    $form = [];
+    $formState = new FormState();
+    $formState->setTriggeringElement(['#name' => 'delete_20']);
 
-    public function testDeleteGuestPassException(): void
-    {
-        $form = [];
-        $formState = new FormState();
-        $formState->setTriggeringElement(['#name' => 'delete_20']);
+    $guestPass = $this->createMock(GuestPass::class);
+    $guestPass->expects($this->once())->method('delete');
 
-        $this->guestPassStorage->expects($this->once())
-            ->method('load')
-            ->with('20')
-            ->willThrowException(new Exception('Storage load error'));
+    $this->guestPassStorage->expects($this->once())
+      ->method('load')
+      ->with('20')
+      ->willReturn($guestPass);
 
-        $this->messenger->expects($this->once())
-            ->method('addError')
-            ->with($this->matchesString('Failed to delete Guest Pass: Storage load error'));
+    $this->messenger->expects($this->once())
+      ->method('addStatus')
+      ->with($this->matchesString('Guest Pass successfully deleted.'));
 
-        $this->form->deleteGuestPass($form, $formState);
-        $this->assertTrue($formState->isRebuilding());
-    }
+    $this->form->deleteGuestPass($form, $formState);
+    $this->assertTrue($formState->isRebuilding());
+  }
 
-    public function testSubmitForm(): void
-    {
-        $form = [];
-        $formState = new FormState();
-        $this->form->submitForm($form, $formState);
-        $this->assertFalse($formState->hasAnyErrors());
-    }
+  public function testDeleteGuestPassException(): void {
+    $form = [];
+    $formState = new FormState();
+    $formState->setTriggeringElement(['#name' => 'delete_20']);
 
-    public function testBuildFormWithGuestPassesIncludesPassWithReferrerAndSkipsPassWithEmptyReferrer(): void
-    {
-        $referrer = $this->createMock(Application::class);
-        $referrer->method('id')->willReturn('42');
-        $referrer->method('getFullName')->willReturn('John Doe');
+    $this->guestPassStorage->expects($this->once())
+      ->method('load')
+      ->with('20')
+      ->willThrowException(new Exception('Storage load error'));
 
-        $passWithReferrer = $this->createMock(GuestPass::class);
-        $passWithReferrer->method('id')->willReturn('101');
-        $passWithReferrer->method('getReferer')->willReturn($referrer);
-        $passWithReferrer->method('getApprovalStatus')->willReturn('Pending');
-        $passWithReferrer->method('getValue')->willReturnCallback(function ($field) {
-            return match ($field) {
-                GuestPassField::Name => 'Alice',
-                GuestPassField::Surname => 'Smith',
-                GuestPassField::Email => 'alice@example.com',
-                GuestPassField::Reason => 'Visiting',
-                default => null,
-            };
-        });
+    $this->messenger->expects($this->once())
+      ->method('addError')
+      ->with($this->matchesString('Failed to delete Guest Pass: Storage load error'));
 
-        $passWithEmptyReferrer = $this->createMock(GuestPass::class);
-        $passWithEmptyReferrer->method('id')->willReturn('102');
-        $passWithEmptyReferrer->method('getReferer')->willReturn(null);
+    $this->form->deleteGuestPass($form, $formState);
+    $this->assertTrue($formState->isRebuilding());
+  }
 
-        $this->guestPassStorage->expects($this->once())
-            ->method('search')
-            ->with('', '', 'DESC', 'created')
-            ->willReturn([$passWithReferrer, $passWithEmptyReferrer]);
+  public function testSubmitForm(): void {
+    $form = [];
+    $formState = new FormState();
+    $this->form->submitForm($form, $formState);
+    $this->assertFalse($formState->hasAnyErrors());
+  }
 
-        $this->approveGuestPass->method('access')->willReturn(true);
+  public function testBuildFormWithGuestPassesIncludesPassWithReferrerAndSkipsPassWithEmptyReferrer(): void {
+    $referrer = $this->createMock(Application::class);
+    $referrer->method('id')->willReturn('42');
+    $referrer->method('getFullName')->willReturn('John Doe');
 
-        $form = $this->form->buildForm([], new FormState());
+    $passWithReferrer = $this->createMock(GuestPass::class);
+    $passWithReferrer->method('id')->willReturn('101');
+    $passWithReferrer->method('getReferer')->willReturn($referrer);
+    $passWithReferrer->method('getApprovalStatus')->willReturn('Pending');
+    $passWithReferrer->method('getValue')->willReturnCallback(function ($field) {
+      return match ($field) {
+        GuestPassField::Name => 'Alice',
+        GuestPassField::Surname => 'Smith',
+        GuestPassField::Email => 'alice@example.com',
+        GuestPassField::Reason => 'Visiting',
+        default => NULL,
+      };
+    });
 
-        $this->assertArrayHasKey('table', $form);
-        $this->assertArrayHasKey('101', $form['table']);
-        $this->assertArrayNotHasKey('102', $form['table']);
+    $passWithEmptyReferrer = $this->createMock(GuestPass::class);
+    $passWithEmptyReferrer->method('id')->willReturn('102');
+    $passWithEmptyReferrer->method('getReferer')->willReturn(NULL);
 
-        $row = $form['table']['101'];
-        $this->assertEquals('Pending', $row['approval_status']['#plain_text']);
-        $this->assertEquals('John Doe', $row['referrer']['#title']);
-        $this->assertEquals('Alice', $row['name']['#plain_text']);
-        $this->assertEquals('Smith', $row['surname']['#plain_text']);
-        $this->assertEquals('alice@example.com', $row['email']['#plain_text']);
-        $this->assertEquals('Visiting', $row['reason']['#plain_text']);
-        $this->assertArrayHasKey('operations', $row);
-        $this->assertArrayHasKey('edit', $row['operations']);
-        $this->assertArrayHasKey('delete', $row['operations']);
-    }
+    $this->guestPassStorage->expects($this->once())
+      ->method('search')
+      ->with('', '', 'DESC', 'created')
+      ->willReturn([$passWithReferrer, $passWithEmptyReferrer]);
 
-    public function testBuildFormCannotManageOperationsUnset(): void
-    {
-        $referrer = $this->createMock(Application::class);
-        $referrer->method('id')->willReturn('42');
-        $referrer->method('getFullName')->willReturn('John Doe');
+    $this->approveGuestPass->method('access')->willReturn(TRUE);
 
-        $pass = $this->createMock(GuestPass::class);
-        $pass->method('id')->willReturn('101');
-        $pass->method('getReferer')->willReturn($referrer);
-        $pass->method('getApprovalStatus')->willReturn('Approved');
-        $pass->method('getValue')->willReturn(null);
+    $form = $this->form->buildForm([], new FormState());
 
-        $this->guestPassStorage->method('search')->willReturn([$pass]);
-        $this->approveGuestPass->method('access')->willReturn(false);
+    $this->assertArrayHasKey('table', $form);
+    $this->assertArrayHasKey('101', $form['table']);
+    $this->assertArrayNotHasKey('102', $form['table']);
 
-        $form = $this->form->buildForm([], new FormState());
+    $row = $form['table']['101'];
+    $this->assertEquals('Pending', $row['approval_status']['#plain_text']);
+    $this->assertEquals('John Doe', $row['referrer']['#title']);
+    $this->assertEquals('Alice', $row['name']['#plain_text']);
+    $this->assertEquals('Smith', $row['surname']['#plain_text']);
+    $this->assertEquals('alice@example.com', $row['email']['#plain_text']);
+    $this->assertEquals('Visiting', $row['reason']['#plain_text']);
+    $this->assertArrayHasKey('operations', $row);
+    $this->assertArrayHasKey('edit', $row['operations']);
+    $this->assertArrayHasKey('delete', $row['operations']);
+  }
 
-        $this->assertArrayHasKey('table', $form);
-        $this->assertArrayHasKey('101', $form['table']);
-        $this->assertArrayNotHasKey('operations', $form['table']['101']);
-    }
+  public function testBuildFormCannotManageOperationsUnset(): void {
+    $referrer = $this->createMock(Application::class);
+    $referrer->method('id')->willReturn('42');
+    $referrer->method('getFullName')->willReturn('John Doe');
+
+    $pass = $this->createMock(GuestPass::class);
+    $pass->method('id')->willReturn('101');
+    $pass->method('getReferer')->willReturn($referrer);
+    $pass->method('getApprovalStatus')->willReturn('Approved');
+    $pass->method('getValue')->willReturn(NULL);
+
+    $this->guestPassStorage->method('search')->willReturn([$pass]);
+    $this->approveGuestPass->method('access')->willReturn(FALSE);
+
+    $form = $this->form->buildForm([], new FormState());
+
+    $this->assertArrayHasKey('table', $form);
+    $this->assertArrayHasKey('101', $form['table']);
+    $this->assertArrayNotHasKey('operations', $form['table']['101']);
+  }
+
 }

@@ -32,263 +32,254 @@ use Throwable;
 /**
  * Authenticated member dashboard aggregating pluggable #[DashboardSection] plugins.
  */
-class MembershipDashboard extends AuthenticatedFormBase
-{
-    protected DashboardSectionManager $dashboardManager;
+class MembershipDashboard extends AuthenticatedFormBase {
 
-    /**
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     */
-    public function __construct(
-        DashboardSectionManager       $dashboardManager,
-        Connection                    $database,
-        EntityTypeManagerInterface    $entityTypeManager,
-        ClientInterface               $httpClient,
-        LoggerChannelFactoryInterface $loggerFactory,
-        ConfigFactoryInterface        $configFactory,
-        Settings                      $settings,
-        ModuleHandlerInterface        $moduleHandler,
-        GoogleService                 $googleService,
-        AppleService                  $appleService,
-    )
-    {
-        parent::__construct(
-            $database,
-            $entityTypeManager,
-            $httpClient,
-            $configFactory,
-            $settings,
-            $moduleHandler,
-            $googleService,
-            $appleService,
-            $loggerFactory,
-        );
+  protected DashboardSectionManager $dashboardManager;
 
-        $this->dashboardManager = $dashboardManager;
+  /**
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   */
+  public function __construct(
+    DashboardSectionManager $dashboardManager,
+    Connection $database,
+    EntityTypeManagerInterface $entityTypeManager,
+    ClientInterface $httpClient,
+    LoggerChannelFactoryInterface $loggerFactory,
+    ConfigFactoryInterface $configFactory,
+    Settings $settings,
+    ModuleHandlerInterface $moduleHandler,
+    GoogleService $googleService,
+    AppleService $appleService,
+  ) {
+    parent::__construct(
+      $database,
+      $entityTypeManager,
+      $httpClient,
+      $configFactory,
+      $settings,
+      $moduleHandler,
+      $googleService,
+      $appleService,
+      $loggerFactory,
+    );
+
+    $this->dashboardManager = $dashboardManager;
+  }
+
+  /**
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   */
+  public static function create(ContainerInterface $container): self {
+    /** @var DashboardSectionManager $dashboardManager */
+    $dashboardManager = $container->get('plugin.manager.membership_dashboard_section');
+
+    /** @var Connection $database */
+    $database = $container->get('database');
+
+    /** @var EntityTypeManagerInterface $entityTypeManager */
+    $entityTypeManager = $container->get('entity_type.manager');
+
+    /** @var ClientInterface $httpClient */
+    $httpClient = $container->get('http_client');
+
+    /** @var LoggerChannelFactoryInterface $loggerFactory */
+    $loggerFactory = $container->get('logger.factory');
+
+    /** @var ConfigFactoryInterface $configFactory */
+    $configFactory = $container->get('config.factory');
+
+    /** @var Settings $settings */
+    $settings = $container->get('settings');
+
+    /** @var ModuleHandlerInterface $moduleHandler */
+    $moduleHandler = $container->get('module_handler');
+
+    /** @var GoogleService $googleService */
+    $googleService = $container->get('esn_membership_manager.google_service');
+
+    /** @var AppleService $appleService */
+    $appleService = $container->get('esn_membership_manager.apple_wallet_service');
+
+    return new static(
+      $dashboardManager,
+      $database,
+      $entityTypeManager,
+      $httpClient,
+      $loggerFactory,
+      $configFactory,
+      $settings,
+      $moduleHandler,
+      $googleService,
+      $appleService,
+    );
+  }
+
+  /**
+   * @inheritDoc
+   */
+  public function getFormId(): string {
+    return 'esn_membership_manager_dashboard';
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  protected function getAuthenticationType(): string {
+    return 'login';
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  protected function isAuthenticationRequired(): bool {
+    return TRUE;
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  protected function headerMarkup(): MarkupInterface|string {
+    return Markup::create('<h2>' . $this->t('Manage your Application') . '</h2>');
+  }
+
+  /**
+   * @inheritDoc
+   * @noinspection HtmlUnknownTarget
+   */
+  public function buildForm(array $form, FormStateInterface $form_state): array {
+    $form = parent::buildForm($form, $form_state);
+    if ($this->isDialogAdded) {
+      return $form;
     }
 
-    /**
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     */
-    public static function create(ContainerInterface $container): self
-    {
-        /** @var DashboardSectionManager $dashboardManager */
-        $dashboardManager = $container->get('plugin.manager.membership_dashboard_section');
+    $form['#attributes']['class'][] = 'esn-membership-manager-dashboard';
+    $form['#attached']['library'][] = 'esn_membership_manager/membership_dashboard';
 
-        /** @var Connection $database */
-        $database = $container->get('database');
-
-        /** @var EntityTypeManagerInterface $entityTypeManager */
-        $entityTypeManager = $container->get('entity_type.manager');
-
-        /** @var ClientInterface $httpClient */
-        $httpClient = $container->get('http_client');
-
-        /** @var LoggerChannelFactoryInterface $loggerFactory */
-        $loggerFactory = $container->get('logger.factory');
-
-        /** @var ConfigFactoryInterface $configFactory */
-        $configFactory = $container->get('config.factory');
-
-        /** @var Settings $settings */
-        $settings = $container->get('settings');
-
-        /** @var ModuleHandlerInterface $moduleHandler */
-        $moduleHandler = $container->get('module_handler');
-
-        /** @var GoogleService $googleService */
-        $googleService = $container->get('esn_membership_manager.google_service');
-
-        /** @var AppleService $appleService */
-        $appleService = $container->get('esn_membership_manager.apple_wallet_service');
-
-        return new static(
-            $dashboardManager,
-            $database,
-            $entityTypeManager,
-            $httpClient,
-            $loggerFactory,
-            $configFactory,
-            $settings,
-            $moduleHandler,
-            $googleService,
-            $appleService,
-        );
+    try {
+      $application = $this->getApplication(TRUE);
+    }
+    catch (Exception) {
+      $this->messenger()->addError($this->t('Could not retrieve your application. Please try again later.'));
+      return $form;
     }
 
-    /**
-     * @inheritDoc
-     */
-    public function getFormId(): string
-    {
-        return 'esn_membership_manager_dashboard';
+    $sections = $this->dashboardManager->getApplicableSections($application);
+    $topAction = $this->dashboardManager->getTopQuickAction($application, $sections);
+
+    $form['dashboard_layout'] = [
+      '#type' => 'container',
+      '#attributes' => [
+        'class' => ['dashboard-layout'],
+      ],
+    ];
+
+    $form['dashboard_layout']['sidebar'] = $this->buildSidebar($application, $sections);
+
+    $form['dashboard_layout']['main'] = [
+      '#type' => 'container',
+      '#attributes' => [
+        'class' => ['dashboard-main'],
+      ],
+    ];
+
+    $form['dashboard_layout']['main']['overview'] = $this->buildOverview($application, $topAction);
+
+    $form['dashboard_layout']['main']['sections'] = [
+      '#type' => 'container',
+      '#attributes' => [
+        'class' => ['dashboard-sections'],
+      ],
+    ];
+
+    foreach ($sections as $section) {
+      try {
+        $built = $section->build($application, $form_state);
+        $built->weight($section->getWeight());
+        $form['dashboard_layout']['main']['sections'][$section->getID()] = $built->toRenderArray();
+      }
+      catch (Throwable $e) {
+        $this->logger->error('Failed to build dashboard section "@section": @message', [
+          '@section' => $section->getID(),
+          '@message' => $e->getMessage(),
+        ]);
+      }
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    protected function getAuthenticationType(): string
-    {
-        return 'login';
+    return $form;
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function submitForm(array &$form, FormStateInterface $form_state) {
+  }
+
+  /**
+   * Central validation dispatcher for interactive dashboard sections.
+   *
+   * @param array<string, mixed> $form
+   */
+  public function handleSectionValidate(array &$form, FormStateInterface $form_state): void {
+    $resolved = $this->resolveInteractiveAction($form_state);
+    if ($resolved === NULL) {
+      return;
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    protected function isAuthenticationRequired(): bool
-    {
-        return true;
+    [$section, $action, $application] = $resolved;
+    $section->validateAction($action, $form, $form_state, $application);
+  }
+
+  /**
+   * Central submission dispatcher for interactive dashboard sections.
+   *
+   * @param array<string, mixed> $form
+   */
+  public function handleSectionSubmit(array &$form, FormStateInterface $form_state): void {
+    $resolved = $this->resolveInteractiveAction($form_state);
+    if ($resolved === NULL) {
+      return;
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    protected function headerMarkup(): MarkupInterface|string
-    {
-        return Markup::create('<h2>' . $this->t('Manage your Application') . '</h2>');
+    [$section, $action, $application] = $resolved;
+    $section->submitAction($action, $form, $form_state, $application);
+  }
+
+  /**
+   * Builds the collapsible sidebar navigation bar (Material Symbols icons).
+   *
+   * @param DashboardSectionInterface[] $sections
+   * @return array<string, mixed>
+   */
+  private function buildSidebar(ApplicationInterface $application, array $sections): array {
+    $navItems = [
+      [
+        'id' => 'overview',
+        'label' => $this->t('Overview'),
+        'icon' => 'dashboard',
+        'badge_count' => NULL,
+        'has_alert' => FALSE,
+      ],
+    ];
+
+    foreach ($sections as $section) {
+      $item = $section->getNavItem($application);
+      if ($item === NULL) {
+        continue;
+      }
+      $navItems[] = [
+        'id' => $section->getID(),
+        'label' => $item->label,
+        'icon' => $item->icon,
+        'badge_count' => $item->badgeCount,
+        'has_alert' => $item->hasAlert,
+      ];
     }
 
-    /**
-     * @inheritDoc
-     * @noinspection HtmlUnknownTarget
-     */
-    public function buildForm(array $form, FormStateInterface $form_state): array
-    {
-        $form = parent::buildForm($form, $form_state);
-        if ($this->isDialogAdded) {
-            return $form;
-        }
-
-        $form['#attributes']['class'][] = 'esn-membership-manager-dashboard';
-        $form['#attached']['library'][] = 'esn_membership_manager/membership_dashboard';
-
-        try {
-            $application = $this->getApplication(true);
-        } catch (Exception) {
-            $this->messenger()->addError($this->t('Could not retrieve your application. Please try again later.'));
-            return $form;
-        }
-
-        $sections = $this->dashboardManager->getApplicableSections($application);
-        $topAction = $this->dashboardManager->getTopQuickAction($application, $sections);
-
-        $form['dashboard_layout'] = [
-            '#type' => 'container',
-            '#attributes' => [
-                'class' => ['dashboard-layout'],
-            ],
-        ];
-
-        $form['dashboard_layout']['sidebar'] = $this->buildSidebar($application, $sections);
-
-        $form['dashboard_layout']['main'] = [
-            '#type' => 'container',
-            '#attributes' => [
-                'class' => ['dashboard-main'],
-            ],
-        ];
-
-        $form['dashboard_layout']['main']['overview'] = $this->buildOverview($application, $topAction);
-
-        $form['dashboard_layout']['main']['sections'] = [
-            '#type' => 'container',
-            '#attributes' => [
-                'class' => ['dashboard-sections'],
-            ],
-        ];
-
-        foreach ($sections as $section) {
-            try {
-                $built = $section->build($application, $form_state);
-                $built->weight($section->getWeight());
-                $form['dashboard_layout']['main']['sections'][$section->getID()] = $built->toRenderArray();
-            } catch (Throwable $e) {
-                $this->logger->error('Failed to build dashboard section "@section": @message', [
-                    '@section' => $section->getID(),
-                    '@message' => $e->getMessage(),
-                ]);
-            }
-        }
-
-        return $form;
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public function submitForm(array &$form, FormStateInterface $form_state)
-    {
-    }
-
-    /**
-     * Central validation dispatcher for interactive dashboard sections.
-     *
-     * @param array<string, mixed> $form
-     */
-    public function handleSectionValidate(array &$form, FormStateInterface $form_state): void
-    {
-        $resolved = $this->resolveInteractiveAction($form_state);
-        if ($resolved === null) {
-            return;
-        }
-
-        [$section, $action, $application] = $resolved;
-        $section->validateAction($action, $form, $form_state, $application);
-    }
-
-    /**
-     * Central submission dispatcher for interactive dashboard sections.
-     *
-     * @param array<string, mixed> $form
-     */
-    public function handleSectionSubmit(array &$form, FormStateInterface $form_state): void
-    {
-        $resolved = $this->resolveInteractiveAction($form_state);
-        if ($resolved === null) {
-            return;
-        }
-
-        [$section, $action, $application] = $resolved;
-        $section->submitAction($action, $form, $form_state, $application);
-    }
-
-    /**
-     * Builds the collapsible sidebar navigation bar (Material Symbols icons).
-     *
-     * @param DashboardSectionInterface[] $sections
-     * @return array<string, mixed>
-     */
-    private function buildSidebar(ApplicationInterface $application, array $sections): array
-    {
-        $navItems = [
-            [
-                'id' => 'overview',
-                'label' => $this->t('Overview'),
-                'icon' => 'dashboard',
-                'badge_count' => null,
-                'has_alert' => false,
-            ],
-        ];
-
-        foreach ($sections as $section) {
-            $item = $section->getNavItem($application);
-            if ($item === null) {
-                continue;
-            }
-            $navItems[] = [
-                'id' => $section->getID(),
-                'label' => $item->label,
-                'icon' => $item->icon,
-                'badge_count' => $item->badgeCount,
-                'has_alert' => $item->hasAlert,
-            ];
-        }
-
-        return [
-            '#type' => 'inline_template',
-            '#template' => '
+    return [
+      '#type' => 'inline_template',
+      '#template' => '
                 <aside class="dashboard-sidebar" aria-label="{{ nav_label }}">
                     <div class="dashboard-sidebar-header">
                         <span class="dashboard-sidebar-title">{{ nav_title }}</span>
@@ -321,57 +312,56 @@ class MembershipDashboard extends AuthenticatedFormBase
                         </ul>
                     </nav>
                 </aside>',
-            '#context' => [
-                'nav_label' => $this->t('Dashboard navigation'),
-                'nav_title' => $this->t('Dashboard'),
-                'toggle_label' => $this->t('Toggle navigation'),
-                'alert_label' => $this->t('Needs attention'),
-                'items' => $navItems,
-            ],
-        ];
-    }
+      '#context' => [
+        'nav_label' => $this->t('Dashboard navigation'),
+        'nav_title' => $this->t('Dashboard'),
+        'toggle_label' => $this->t('Toggle navigation'),
+        'alert_label' => $this->t('Needs attention'),
+        'items' => $navItems,
+      ],
+    ];
+  }
 
-    /**
-     * Builds the Overview header, rejection alert (if any), and stats grid with highest-priority Quick Action.
-     *
-     * @return array<string, mixed>
-     */
-    private function buildOverview(ApplicationInterface $application, ?DashboardQuickAction $topAction): array
-    {
-        $overview = [
-            '#type' => 'container',
-            '#attributes' => [
-                'id' => 'overview',
-                'class' => ['dashboard-overview'],
-            ],
-        ];
+  /**
+   * Builds the Overview header, rejection alert (if any), and stats grid with highest-priority Quick Action.
+   *
+   * @return array<string, mixed>
+   */
+  private function buildOverview(ApplicationInterface $application, ?DashboardQuickAction $topAction): array {
+    $overview = [
+      '#type' => 'container',
+      '#attributes' => [
+        'id' => 'overview',
+        'class' => ['dashboard-overview'],
+      ],
+    ];
 
-        $overview['header'] = [
-            '#type' => 'inline_template',
-            '#template' => '
+    $overview['header'] = [
+      '#type' => 'inline_template',
+      '#template' => '
                 <div class="header">
                     <div>
                         <h2>{{ greeting }}</h2>
                         <p>{{ subtitle }}</p>
                     </div>
                 </div>',
-            '#context' => [
-                'greeting' => $this->t('Welcome back, @name!', ['@name' => $application->getValue(ApplicationField::Name)]),
-                'subtitle' => $this->t('Manage your ESN membership and application status here.'),
-            ],
-        ];
+      '#context' => [
+        'greeting' => $this->t('Welcome back, @name!', ['@name' => $application->getValue(ApplicationField::Name)]),
+        'subtitle' => $this->t('Manage your ESN membership and application status here.'),
+      ],
+    ];
 
-        if ($application->isRejected()) {
-            $rejection = ApplicationSection::analyzeRejection($application);
+    if ($application->isRejected()) {
+      $rejection = ApplicationSection::analyzeRejection($application);
 
-            $overview['alert'] = [
-                '#type' => 'container',
-                '#attributes' => [
-                    'class' => ['alert', 'alert-error'],
-                ],
-                'content' => [
-                    '#type' => 'inline_template',
-                    '#template' => '
+      $overview['alert'] = [
+        '#type' => 'container',
+        '#attributes' => [
+          'class' => ['alert', 'alert-error'],
+        ],
+        'content' => [
+          '#type' => 'inline_template',
+          '#template' => '
                         <div>
                             <div>
                                 <span class="material-symbols-outlined" style="font-variation-settings: \'FILL\' 1;">error</span>
@@ -379,30 +369,30 @@ class MembershipDashboard extends AuthenticatedFormBase
                             </div>
                             <p>{{ alert_text }}</p>
                         </div>',
-                    '#context' => [
-                        'heading' => $this->t('Application Needs Attention'),
-                        'alert_text' => $rejection['alert_text'],
-                    ],
-                ],
-            ];
+          '#context' => [
+            'heading' => $this->t('Application Needs Attention'),
+            'alert_text' => $rejection['alert_text'],
+          ],
+        ],
+      ];
 
-            if ($rejection['is_fixable']) {
-                $overview['alert']['action'] = [
-                    '#type' => 'link',
-                    '#title' => $this->t('Review Details'),
-                    '#url' => Url::fromRoute('<current>', [], ['fragment' => 'application']),
-                    '#attributes' => [
-                        'class' => ['error-button'],
-                    ],
-                ];
-            }
-        }
+      if ($rejection['is_fixable']) {
+        $overview['alert']['action'] = [
+          '#type' => 'link',
+          '#title' => $this->t('Review Details'),
+          '#url' => Url::fromRoute('<current>', [], ['fragment' => 'application']),
+          '#attributes' => [
+            'class' => ['error-button'],
+          ],
+        ];
+      }
+    }
 
-        $isApproved = $application->isApproved();
+    $isApproved = $application->isApproved();
 
-        $overview['stats_grid'] = [
-            '#type' => 'inline_template',
-            '#template' => '
+    $overview['stats_grid'] = [
+      '#type' => 'inline_template',
+      '#template' => '
                 <div class="stats-grid">
                     <div class="stat-card">
                         <div class="stat-header">
@@ -441,54 +431,54 @@ class MembershipDashboard extends AuthenticatedFormBase
                         {% endif %}
                     </div>
                 </div>',
-            '#context' => [
-                'approval_status' => $isApproved ? 'Active' : $application->getApprovalStatus(),
-                'date_approved' => !empty($application->getDateApproved())
-                    ? (clone $application->getDateApproved())->add(new DateInterval('P1Y'))->format('d/m/Y')
-                    : '--/--/----',
-                'has_esncard' => $application->getValue(ApplicationField::HasESNcard) ?? false,
-                'date_paid' => !empty($application->getDatePaid())
-                    ? (clone $application->getDatePaid())->add(new DateInterval('P1Y'))->format('d/m/Y')
-                    : '--/--/----',
-                'button_text' => $topAction?->label,
-                'button_href' => $topAction?->getHrefString(),
-                'button_external' => $topAction?->external ?? false,
-            ],
-        ];
+      '#context' => [
+        'approval_status' => $isApproved ? 'Active' : $application->getApprovalStatus(),
+        'date_approved' => !empty($application->getDateApproved())
+          ? (clone $application->getDateApproved())->add(new DateInterval('P1Y'))->format('d/m/Y')
+          : '--/--/----',
+        'has_esncard' => $application->getValue(ApplicationField::HasESNcard) ?? FALSE,
+        'date_paid' => !empty($application->getDatePaid())
+          ? (clone $application->getDatePaid())->add(new DateInterval('P1Y'))->format('d/m/Y')
+          : '--/--/----',
+        'button_text' => $topAction?->label,
+        'button_href' => $topAction?->getHrefString(),
+        'button_external' => $topAction?->external ?? FALSE,
+      ],
+    ];
 
-        return $overview;
+    return $overview;
+  }
+
+  /**
+   * Resolves the triggering element's target interactive section, action name, and authenticated application.
+   *
+   * @return array{0: InteractiveDashboardSectionInterface, 1: string, 2: ApplicationInterface}|null
+   * @noinspection PhpDocMissingThrowsInspection
+   */
+  private function resolveInteractiveAction(FormStateInterface $form_state): ?array {
+    $trigger = $form_state->getTriggeringElement();
+    if (!is_array($trigger)) {
+      return NULL;
     }
 
-    /**
-     * Resolves the triggering element's target interactive section, action name, and authenticated application.
-     *
-     * @return array{0: InteractiveDashboardSectionInterface, 1: string, 2: ApplicationInterface}|null
-     * @noinspection PhpDocMissingThrowsInspection
-     */
-    private function resolveInteractiveAction(FormStateInterface $form_state): ?array
-    {
-        $trigger = $form_state->getTriggeringElement();
-        if (!is_array($trigger)) {
-            return null;
-        }
-
-        $sectionID = $trigger['#dashboard_section'] ?? null;
-        $action = $trigger['#dashboard_action'] ?? null;
-        if (!is_string($sectionID) || !is_string($action) || $sectionID === '' || $action === '') {
-            return null;
-        }
-
-        $section = $this->dashboardManager->getSection($sectionID);
-        if (!$section instanceof InteractiveDashboardSectionInterface) {
-            return null;
-        }
-
-        /** @noinspection PhpUnhandledExceptionInspection */
-        $application = $this->getApplication();
-        if ($application === null || !$section->isApplicable($application)) {
-            return null;
-        }
-
-        return [$section, $action, $application];
+    $sectionID = $trigger['#dashboard_section'] ?? NULL;
+    $action = $trigger['#dashboard_action'] ?? NULL;
+    if (!is_string($sectionID) || !is_string($action) || $sectionID === '' || $action === '') {
+      return NULL;
     }
+
+    $section = $this->dashboardManager->getSection($sectionID);
+    if (!$section instanceof InteractiveDashboardSectionInterface) {
+      return NULL;
+    }
+
+    /** @noinspection PhpUnhandledExceptionInspection */
+    $application = $this->getApplication();
+    if ($application === NULL || !$section->isApplicable($application)) {
+      return NULL;
+    }
+
+    return [$section, $action, $application];
+  }
+
 }

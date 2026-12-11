@@ -4,40 +4,37 @@ namespace Drupal\esn_membership_manager\Mail;
 
 use Drupal\omnia\Mail\EmailInterface;
 
-class CardIssuanceEmail extends MembershipEmailBase implements EmailInterface
-{
-    private string $name;
+class CardIssuanceEmail extends MembershipEmailBase implements EmailInterface {
 
-    public function __construct(
-        string $name,
-    )
-    {
-        $this->name = $name;
-    }
+  private string $name;
 
-    /**
-     * {@inheritDoc}
-     */
-    public static function getKey(): string
-    {
-        return 'emm_card_issuance';
-    }
+  public function __construct(
+    string $name,
+  ) {
+    $this->name = $name;
+  }
 
-    /**
-     * {@inheritDoc}
-     */
-    public function getSubject(): string
-    {
-        return "ESNcard Issued";
-    }
+  /**
+   * {@inheritDoc}
+   */
+  public static function getKey(): string {
+    return 'emm_card_issuance';
+  }
 
-    /**
-     * {@inheritDoc}
-     */
-    public function getVariables(): array
-    {
-        return array_merge(parent::getVariables(), [
-            'name' => $this->name ?? '',
-        ]);
-    }
+  /**
+   * {@inheritDoc}
+   */
+  public function getSubject(): string {
+    return "ESNcard Issued";
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function getVariables(): array {
+    return array_merge(parent::getVariables(), [
+      'name' => $this->name ?? '',
+    ]);
+  }
+
 }

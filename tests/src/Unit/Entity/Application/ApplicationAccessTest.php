@@ -24,166 +24,157 @@ use PHPUnit\Framework\MockObject\MockObject;
  * @group esn_membership_manager
  * @noinspection PhpUnnecessaryFullyQualifiedNameInspection
  */
-class ApplicationAccessTest extends MembershipManagerTestCase
-{
-    private ApplicationAccess $accessHandler;
-    private EntityInterface&MockObject $entity;
+class ApplicationAccessTest extends MembershipManagerTestCase {
 
-    protected function setUp(): void
-    {
-        parent::setUp();
+  private ApplicationAccess $accessHandler;
 
-        $entityType = $this->createMock(EntityTypeInterface::class);
-        $entityType->method('id')->willReturn('application');
-        $this->accessHandler = new ApplicationAccess($entityType);
+  private EntityInterface&MockObject $entity;
 
-        $language = new Language(['id' => 'en']);
-        $this->entity = $this->createMock(EntityInterface::class);
-        $this->entity->method('language')->willReturn($language);
-        $this->entity->method('getEntityTypeId')->willReturn('application');
-        $this->entity->method('id')->willReturn('1');
-        $this->entity->method('uuid')->willReturn('uuid-1');
+  protected function setUp(): void {
+    parent::setUp();
+
+    $entityType = $this->createMock(EntityTypeInterface::class);
+    $entityType->method('id')->willReturn('application');
+    $this->accessHandler = new ApplicationAccess($entityType);
+
+    $language = new Language(['id' => 'en']);
+    $this->entity = $this->createMock(EntityInterface::class);
+    $this->entity->method('language')->willReturn($language);
+    $this->entity->method('getEntityTypeId')->willReturn('application');
+    $this->entity->method('id')->willReturn('1');
+    $this->entity->method('uuid')->willReturn('uuid-1');
+  }
+
+  private function mockAccount(int $id = 1): AccountInterface&MockObject {
+    $account = $this->createMock(AccountInterface::class);
+    $account->method('id')->willReturn($id);
+    return $account;
+  }
+
+  public function testViewAccess(): void {
+    $allowedAccount = $this->mockAccount();
+    $allowedAccount->method('hasPermission')->with('view applications')->willReturn(TRUE);
+
+    $result = $this->accessHandler->access($this->entity, 'view', $allowedAccount, TRUE);
+    $this->assertInstanceOf(AccessResultAllowed::class, $result);
+    $this->assertTrue($result->isAllowed());
+
+    $deniedAccount = $this->mockAccount(2);
+    $deniedAccount->method('hasPermission')->with('view applications')->willReturn(FALSE);
+
+    $result = $this->accessHandler->access($this->entity, 'view', $deniedAccount, TRUE);
+    $this->assertInstanceOf(AccessResultNeutral::class, $result);
+    $this->assertFalse($result->isAllowed());
+  }
+
+  public function testUpdateAccess(): void {
+    $updatePerms = [
+      'edit applications',
+      'approve applications',
+      'reject applications',
+      'mark applications as paid',
+      'blacklist applications',
+      'issue cards',
+      'deliver cards',
+      'scan cards',
+    ];
+
+    foreach ($updatePerms as $index => $perm) {
+      $account = $this->mockAccount($index + 1);
+      $account->method('hasPermission')->willReturnCallback(fn($p) => $p === $perm);
+
+      $result = $this->accessHandler->access($this->entity, 'update', $account, TRUE);
+      $this->assertTrue($result->isAllowed(), "Permission $perm should allow update access.");
     }
 
-    private function mockAccount(int $id = 1): AccountInterface&MockObject
-    {
-        $account = $this->createMock(AccountInterface::class);
-        $account->method('id')->willReturn($id);
-        return $account;
-    }
+    $deniedAccount = $this->mockAccount(99);
+    $deniedAccount->method('hasPermission')->willReturn(FALSE);
 
-    public function testViewAccess(): void
-    {
-        $allowedAccount = $this->mockAccount();
-        $allowedAccount->method('hasPermission')->with('view applications')->willReturn(true);
+    $result = $this->accessHandler->access($this->entity, 'update', $deniedAccount, TRUE);
+    $this->assertInstanceOf(AccessResultNeutral::class, $result);
+    $this->assertFalse($result->isAllowed());
+  }
 
-        $result = $this->accessHandler->access($this->entity, 'view', $allowedAccount, true);
-        $this->assertInstanceOf(AccessResultAllowed::class, $result);
-        $this->assertTrue($result->isAllowed());
+  public function testDeleteAccess(): void {
+    $allowedAccount = $this->mockAccount();
+    $allowedAccount->method('hasPermission')->with('delete applications')->willReturn(TRUE);
 
-        $deniedAccount = $this->mockAccount(2);
-        $deniedAccount->method('hasPermission')->with('view applications')->willReturn(false);
+    $result = $this->accessHandler->access($this->entity, 'delete', $allowedAccount, TRUE);
+    $this->assertTrue($result->isAllowed());
 
-        $result = $this->accessHandler->access($this->entity, 'view', $deniedAccount, true);
-        $this->assertInstanceOf(AccessResultNeutral::class, $result);
-        $this->assertFalse($result->isAllowed());
-    }
+    $deniedAccount = $this->mockAccount(2);
+    $deniedAccount->method('hasPermission')->with('delete applications')->willReturn(FALSE);
 
-    public function testUpdateAccess(): void
-    {
-        $updatePerms = [
-            'edit applications',
-            'approve applications',
-            'reject applications',
-            'mark applications as paid',
-            'blacklist applications',
-            'issue cards',
-            'deliver cards',
-            'scan cards',
-        ];
+    $result = $this->accessHandler->access($this->entity, 'delete', $deniedAccount, TRUE);
+    $this->assertInstanceOf(AccessResultNeutral::class, $result);
+    $this->assertFalse($result->isAllowed());
+  }
 
-        foreach ($updatePerms as $index => $perm) {
-            $account = $this->mockAccount($index + 1);
-            $account->method('hasPermission')->willReturnCallback(fn($p) => $p === $perm);
+  public function testDefaultUnsupportedOperationAccess(): void {
+    $account = $this->mockAccount();
+    $result = $this->accessHandler->access($this->entity, 'custom_unknown_op', $account, TRUE);
+    $this->assertInstanceOf(AccessResultNeutral::class, $result);
+    $this->assertFalse($result->isAllowed());
+  }
 
-            $result = $this->accessHandler->access($this->entity, 'update', $account, true);
-            $this->assertTrue($result->isAllowed(), "Permission $perm should allow update access.");
-        }
+  public function testCreateAccess(): void {
+    $account = $this->mockAccount();
+    $result = $this->accessHandler->createAccess(NULL, $account, [], TRUE);
+    $this->assertInstanceOf(AccessResultAllowed::class, $result);
+    $this->assertTrue($result->isAllowed());
+  }
 
-        $deniedAccount = $this->mockAccount(99);
-        $deniedAccount->method('hasPermission')->willReturn(false);
+  public function testFieldAccessWithEditApplicationsPermission(): void {
+    $account = $this->mockAccount();
+    $account->method('hasPermission')->with('edit applications')->willReturn(TRUE);
 
-        $result = $this->accessHandler->access($this->entity, 'update', $deniedAccount, true);
-        $this->assertInstanceOf(AccessResultNeutral::class, $result);
-        $this->assertFalse($result->isAllowed());
-    }
+    $fieldDef = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDef->method('getName')->willReturn(ApplicationField::Name->value);
 
-    public function testDeleteAccess(): void
-    {
-        $allowedAccount = $this->mockAccount();
-        $allowedAccount->method('hasPermission')->with('delete applications')->willReturn(true);
+    $result = $this->accessHandler->fieldAccess('edit', $fieldDef, $account, NULL, TRUE);
+    $this->assertInstanceOf(AccessResultAllowed::class, $result);
+    $this->assertTrue($result->isAllowed());
+  }
 
-        $result = $this->accessHandler->access($this->entity, 'delete', $allowedAccount, true);
-        $this->assertTrue($result->isAllowed());
+  public function testFieldAccessWithSpecificFieldPermission(): void {
+    $account = $this->mockAccount();
+    $account->method('hasPermission')->willReturnCallback(function ($perm) {
+      return $perm === 'approve applications';
+    });
 
-        $deniedAccount = $this->mockAccount(2);
-        $deniedAccount->method('hasPermission')->with('delete applications')->willReturn(false);
+    $fieldDef = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDef->method('getName')->willReturn(ApplicationField::ApprovalStatus->value);
 
-        $result = $this->accessHandler->access($this->entity, 'delete', $deniedAccount, true);
-        $this->assertInstanceOf(AccessResultNeutral::class, $result);
-        $this->assertFalse($result->isAllowed());
-    }
+    $result = $this->accessHandler->fieldAccess('edit', $fieldDef, $account, NULL, TRUE);
+    $this->assertTrue($result->isAllowed());
 
-    public function testDefaultUnsupportedOperationAccess(): void
-    {
-        $account = $this->mockAccount();
-        $result = $this->accessHandler->access($this->entity, 'custom_unknown_op', $account, true);
-        $this->assertInstanceOf(AccessResultNeutral::class, $result);
-        $this->assertFalse($result->isAllowed());
-    }
+    // Test without any matching permissions
+    $deniedAccount = $this->mockAccount(2);
+    $deniedAccount->method('hasPermission')->willReturn(FALSE);
 
-    public function testCreateAccess(): void
-    {
-        $account = $this->mockAccount();
-        $result = $this->accessHandler->createAccess(null, $account, [], true);
-        $this->assertInstanceOf(AccessResultAllowed::class, $result);
-        $this->assertTrue($result->isAllowed());
-    }
+    $deniedResult = $this->accessHandler->fieldAccess('edit', $fieldDef, $deniedAccount, NULL, TRUE);
+    $this->assertFalse($deniedResult->isAllowed());
+  }
 
-    public function testFieldAccessWithEditApplicationsPermission(): void
-    {
-        $account = $this->mockAccount();
-        $account->method('hasPermission')->with('edit applications')->willReturn(true);
+  public function testFieldAccessWithUnknownFieldFallsBackToParent(): void {
+    $account = $this->mockAccount();
+    $account->method('hasPermission')->with('edit applications')->willReturn(FALSE);
 
-        $fieldDef = $this->createMock(FieldDefinitionInterface::class);
-        $fieldDef->method('getName')->willReturn(ApplicationField::Name->value);
+    $fieldDef = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDef->method('getName')->willReturn('non_existent_field_name');
 
-        $result = $this->accessHandler->fieldAccess('edit', $fieldDef, $account, null, true);
-        $this->assertInstanceOf(AccessResultAllowed::class, $result);
-        $this->assertTrue($result->isAllowed());
-    }
+    $result = $this->accessHandler->fieldAccess('edit', $fieldDef, $account, NULL, TRUE);
+    $this->assertTrue($result->isAllowed());
+  }
 
-    public function testFieldAccessWithSpecificFieldPermission(): void
-    {
-        $account = $this->mockAccount();
-        $account->method('hasPermission')->willReturnCallback(function ($perm) {
-            return $perm === 'approve applications';
-        });
+  public function testFieldAccessViewOperationFallsBackToParent(): void {
+    $account = $this->mockAccount();
 
-        $fieldDef = $this->createMock(FieldDefinitionInterface::class);
-        $fieldDef->method('getName')->willReturn(ApplicationField::ApprovalStatus->value);
+    $fieldDef = $this->createMock(FieldDefinitionInterface::class);
+    $fieldDef->method('getName')->willReturn(ApplicationField::Name->value);
 
-        $result = $this->accessHandler->fieldAccess('edit', $fieldDef, $account, null, true);
-        $this->assertTrue($result->isAllowed());
+    $result = $this->accessHandler->fieldAccess('view', $fieldDef, $account, NULL, TRUE);
+    $this->assertTrue($result->isAllowed());
+  }
 
-        // Test without any matching permissions
-        $deniedAccount = $this->mockAccount(2);
-        $deniedAccount->method('hasPermission')->willReturn(false);
-
-        $deniedResult = $this->accessHandler->fieldAccess('edit', $fieldDef, $deniedAccount, null, true);
-        $this->assertFalse($deniedResult->isAllowed());
-    }
-
-    public function testFieldAccessWithUnknownFieldFallsBackToParent(): void
-    {
-        $account = $this->mockAccount();
-        $account->method('hasPermission')->with('edit applications')->willReturn(false);
-
-        $fieldDef = $this->createMock(FieldDefinitionInterface::class);
-        $fieldDef->method('getName')->willReturn('non_existent_field_name');
-
-        $result = $this->accessHandler->fieldAccess('edit', $fieldDef, $account, null, true);
-        $this->assertTrue($result->isAllowed());
-    }
-
-    public function testFieldAccessViewOperationFallsBackToParent(): void
-    {
-        $account = $this->mockAccount();
-
-        $fieldDef = $this->createMock(FieldDefinitionInterface::class);
-        $fieldDef->method('getName')->willReturn(ApplicationField::Name->value);
-
-        $result = $this->accessHandler->fieldAccess('view', $fieldDef, $account, null, true);
-        $this->assertTrue($result->isAllowed());
-    }
 }

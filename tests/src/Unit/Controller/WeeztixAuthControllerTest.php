@@ -19,125 +19,129 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
  * @covers \Drupal\esn_membership_manager\Controller\WeeztixAuthController
  * @group esn_membership_manager
  */
-class WeeztixAuthControllerTest extends MembershipManagerTestCase
-{
-    private MessengerInterface $messenger;
+class WeeztixAuthControllerTest extends MembershipManagerTestCase {
 
-    protected function setUp(): void
-    {
-        parent::setUp();
+  private MessengerInterface $messenger;
 
-        $this->messenger = $this->createMock(MessengerInterface::class);
-        $this->container->set('messenger', $this->messenger);
+  protected function setUp(): void {
+    parent::setUp();
 
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $urlGenerator->method('generateFromRoute')
-            ->willReturnCallback(function ($name, $parameters = [], $options = []) {
-                return '/dummy/' . $name;
-            });
-        $this->container->set('url_generator', $urlGenerator);
-    }
+    $this->messenger = $this->createMock(MessengerInterface::class);
+    $this->container->set('messenger', $this->messenger);
 
-    public function testCreate(): void
-    {
-        $weeztixService = $this->createMock(WeeztixService::class);
-        $container = $this->createMock(ContainerInterface::class);
-        $container->expects($this->once())
-            ->method('get')
-            ->with('esn_membership_manager.weeztix_service')
-            ->willReturn($weeztixService);
+    $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
+    $urlGenerator->method('generateFromRoute')
+      ->willReturnCallback(function ($name, $parameters = [], $options = []) {
+        return '/dummy/' . $name;
+      });
+    $this->container->set('url_generator', $urlGenerator);
+  }
 
-        $controller = WeeztixAuthController::create($container);
-        $this->assertInstanceOf(WeeztixAuthController::class, $controller);
-    }
+  public function testCreate(): void {
+    $weeztixService = $this->createMock(WeeztixService::class);
+    $container = $this->createMock(ContainerInterface::class);
+    $container->expects($this->once())
+      ->method('get')
+      ->with('esn_membership_manager.weeztix_service')
+      ->willReturn($weeztixService);
 
-    public function testCallbackNoCode(): void
-    {
-        $this->messenger->expects($this->once())
-            ->method('addError')
-            ->with($this->callback(fn($msg) => $msg->getUntranslatedString() === 'No authorization code received from Weeztix.'));
+    $controller = WeeztixAuthController::create($container);
+    $this->assertInstanceOf(WeeztixAuthController::class, $controller);
+  }
 
-        $weeztixService = $this->createMock(WeeztixService::class);
-        $controller = new WeeztixAuthController($weeztixService);
+  public function testCallbackNoCode(): void {
+    $this->messenger->expects($this->once())
+      ->method('addError')
+      ->with(
+        $this->callback(fn($msg) => $msg->getUntranslatedString() === 'No authorization code received from Weeztix.'),
+      );
 
-        $session = new Session(new MockArraySessionStorage());
-        $request = new Request();
-        $request->setSession($session);
+    $weeztixService = $this->createMock(WeeztixService::class);
+    $controller = new WeeztixAuthController($weeztixService);
 
-        $response = $controller->callback($request);
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-        $this->assertEquals('/dummy/esn_membership_manager.settings', $response->getTargetUrl());
-    }
+    $session = new Session(new MockArraySessionStorage());
+    $request = new Request();
+    $request->setSession($session);
 
-    public function testCallbackStateMismatch(): void
-    {
-        $this->messenger->expects($this->once())
-            ->method('addError')
-            ->with($this->callback(fn($msg) => $msg->getUntranslatedString() === 'Invalid state parameter. Possible CSRF attempt.'));
+    $response = $controller->callback($request);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+    $this->assertEquals('/dummy/esn_membership_manager.settings', $response->getTargetUrl());
+  }
 
-        $weeztixService = $this->createMock(WeeztixService::class);
-        $controller = new WeeztixAuthController($weeztixService);
+  public function testCallbackStateMismatch(): void {
+    $this->messenger->expects($this->once())
+      ->method('addError')
+      ->with(
+        $this->callback(fn($msg) => $msg->getUntranslatedString() === 'Invalid state parameter. Possible CSRF attempt.',
+        ),
+      );
 
-        $session = new Session(new MockArraySessionStorage());
-        $session->set('weeztix_oauth_state', 'expected_state_abc');
+    $weeztixService = $this->createMock(WeeztixService::class);
+    $controller = new WeeztixAuthController($weeztixService);
 
-        $request = new Request(['code' => 'auth_code_123', 'state' => 'wrong_state']);
-        $request->setSession($session);
+    $session = new Session(new MockArraySessionStorage());
+    $session->set('weeztix_oauth_state', 'expected_state_abc');
 
-        $response = $controller->callback($request);
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-        $this->assertEquals('/dummy/esn_membership_manager.settings', $response->getTargetUrl());
-    }
+    $request = new Request(['code' => 'auth_code_123', 'state' => 'wrong_state']);
+    $request->setSession($session);
 
-    public function testCallbackSuccess(): void
-    {
-        $this->messenger->expects($this->once())
-            ->method('addStatus')
-            ->with($this->callback(fn($msg) => $msg->getUntranslatedString() === 'Successfully connected to Weeztix!'));
+    $response = $controller->callback($request);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+    $this->assertEquals('/dummy/esn_membership_manager.settings', $response->getTargetUrl());
+  }
 
-        $weeztixService = $this->createMock(WeeztixService::class);
-        $weeztixService->expects($this->once())
-            ->method('authorizeWithCode')
-            ->with('valid_code', '/dummy/esn_membership_manager.weeztix_oauth_callback')
-            ->willReturn(true);
+  public function testCallbackSuccess(): void {
+    $this->messenger->expects($this->once())
+      ->method('addStatus')
+      ->with($this->callback(fn($msg) => $msg->getUntranslatedString() === 'Successfully connected to Weeztix!'));
 
-        $controller = new WeeztixAuthController($weeztixService);
+    $weeztixService = $this->createMock(WeeztixService::class);
+    $weeztixService->expects($this->once())
+      ->method('authorizeWithCode')
+      ->with('valid_code', '/dummy/esn_membership_manager.weeztix_oauth_callback')
+      ->willReturn(TRUE);
 
-        $session = new Session(new MockArraySessionStorage());
-        $session->set('weeztix_oauth_state', 'state_xyz');
+    $controller = new WeeztixAuthController($weeztixService);
 
-        $request = new Request(['code' => 'valid_code', 'state' => 'state_xyz']);
-        $request->setSession($session);
+    $session = new Session(new MockArraySessionStorage());
+    $session->set('weeztix_oauth_state', 'state_xyz');
 
-        $response = $controller->callback($request);
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-        $this->assertFalse($session->has('weeztix_oauth_state'));
-        $this->assertEquals('/dummy/esn_membership_manager.settings', $response->getTargetUrl());
-    }
+    $request = new Request(['code' => 'valid_code', 'state' => 'state_xyz']);
+    $request->setSession($session);
 
-    public function testCallbackAuthorizeFailure(): void
-    {
-        $this->messenger->expects($this->once())
-            ->method('addError')
-            ->with($this->callback(fn($msg) => $msg->getUntranslatedString() === 'Failed to exchange code for access token. Check logs.'));
+    $response = $controller->callback($request);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+    $this->assertFalse($session->has('weeztix_oauth_state'));
+    $this->assertEquals('/dummy/esn_membership_manager.settings', $response->getTargetUrl());
+  }
 
-        $weeztixService = $this->createMock(WeeztixService::class);
-        $weeztixService->expects($this->once())
-            ->method('authorizeWithCode')
-            ->with('valid_code', '/dummy/esn_membership_manager.weeztix_oauth_callback')
-            ->willReturn(false);
+  public function testCallbackAuthorizeFailure(): void {
+    $this->messenger->expects($this->once())
+      ->method('addError')
+      ->with(
+        $this->callback(
+          fn($msg) => $msg->getUntranslatedString() === 'Failed to exchange code for access token. Check logs.',
+        ),
+      );
 
-        $controller = new WeeztixAuthController($weeztixService);
+    $weeztixService = $this->createMock(WeeztixService::class);
+    $weeztixService->expects($this->once())
+      ->method('authorizeWithCode')
+      ->with('valid_code', '/dummy/esn_membership_manager.weeztix_oauth_callback')
+      ->willReturn(FALSE);
 
-        $session = new Session(new MockArraySessionStorage());
-        $session->set('weeztix_oauth_state', 'state_xyz');
+    $controller = new WeeztixAuthController($weeztixService);
 
-        $request = new Request(['code' => 'valid_code', 'state' => 'state_xyz']);
-        $request->setSession($session);
+    $session = new Session(new MockArraySessionStorage());
+    $session->set('weeztix_oauth_state', 'state_xyz');
 
-        $response = $controller->callback($request);
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-        $this->assertFalse($session->has('weeztix_oauth_state'));
-        $this->assertEquals('/dummy/esn_membership_manager.settings', $response->getTargetUrl());
-    }
+    $request = new Request(['code' => 'valid_code', 'state' => 'state_xyz']);
+    $request->setSession($session);
+
+    $response = $controller->callback($request);
+    $this->assertInstanceOf(RedirectResponse::class, $response);
+    $this->assertFalse($session->has('weeztix_oauth_state'));
+    $this->assertEquals('/dummy/esn_membership_manager.settings', $response->getTargetUrl());
+  }
+
 }

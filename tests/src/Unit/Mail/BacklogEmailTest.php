@@ -11,36 +11,34 @@ use Drupal\Tests\esn_membership_manager\Unit\MembershipManagerTestCase;
  * @uses   \Drupal\esn_membership_manager\Mail\MembershipEmailBase
  * @group esn_membership_manager
  */
-class BacklogEmailTest extends MembershipManagerTestCase
-{
-    public function testGetKey(): void
-    {
-        $this->assertEquals('emm_admin_backlogged', BacklogEmail::getKey());
-    }
+class BacklogEmailTest extends MembershipManagerTestCase {
 
-    public function testGetSubject(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            'omnia.settings' => [],
-        ]);
+  public function testGetKey(): void {
+    $this->assertEquals('emm_admin_backlogged', BacklogEmail::getKey());
+  }
 
-        $email = new BacklogEmail();
-        $email->inject($configFactory);
+  public function testGetSubject(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      'omnia.settings' => [],
+    ]);
 
-        $this->assertEquals('ESNcard Backlogged', $email->getSubject());
-    }
+    $email = new BacklogEmail();
+    $email->inject($configFactory);
 
-    public function testGetVariables(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            'esn_membership_manager.settings' => [],
-            'omnia.settings' => []
-        ]);
+    $this->assertEquals('ESNcard Backlogged', $email->getSubject());
+  }
 
-        $email = new BacklogEmail();
-        $email->inject($configFactory);
+  public function testGetVariables(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      'esn_membership_manager.settings' => [],
+      'omnia.settings' => [],
+    ]);
 
-        $variables = $email->getVariables();
-        $this->assertIsArray($variables);
-    }
+    $email = new BacklogEmail();
+    $email->inject($configFactory);
+
+    $variables = $email->getVariables();
+    $this->assertIsArray($variables);
+  }
+
 }

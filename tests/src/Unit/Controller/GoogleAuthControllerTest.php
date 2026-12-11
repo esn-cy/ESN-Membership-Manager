@@ -30,250 +30,248 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
  * @uses   \Drupal\esn_membership_manager\Config\MembershipSettings
  * @group esn_membership_manager
  */
-class GoogleAuthControllerTest extends MembershipManagerTestCase
-{
-    private Connection $database;
-    private ApplicationStorage $applicationStorage;
-    private MessengerInterface $messenger;
-    private Session $session;
-    private Request $request;
-    private GoogleAuthController $controller;
+class GoogleAuthControllerTest extends MembershipManagerTestCase {
 
-    /**
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     * @throws Exception
-     */
-    protected function setUp(): void
-    {
-        parent::setUp();
+  private Connection $database;
 
-        $this->database = $this->createMock(Connection::class);
-        $this->applicationStorage = $this->createMock(ApplicationStorage::class);
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $this->messenger = $this->createMock(MessengerInterface::class);
+  private ApplicationStorage $applicationStorage;
 
-        $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-        $entityTypeManager->method('getStorage')->with('membership_application')->willReturn($this->applicationStorage);
+  private MessengerInterface $messenger;
 
-        $config = $this->createMock(ImmutableConfig::class);
-        $configFactory = $this->createMock(ConfigFactoryInterface::class);
-        $configFactory->method('get')->with('esn_membership_manager.settings')->willReturn($config);
+  private Session $session;
 
-        $this->session = new Session(new MockArraySessionStorage());
-        $this->request = new Request();
-        $this->request->setSession($this->session);
+  private Request $request;
 
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $urlGenerator->method('generateFromRoute')->willReturnCallback(function ($route) {
-            return match ($route) {
-                'esn_membership_manager.dashboard' => '/memberships/dashboard',
-                'esn_membership_manager.apply' => '/memberships/apply',
-                'esn_membership_manager.google_auth' => 'https://example.com/memberships/auth/google',
-                'esn_membership_manager.about' => '/memberships/about',
-                default => '/unknown',
-            };
-        });
+  private GoogleAuthController $controller;
 
-        $this->container->set('url_generator', $urlGenerator);
-        $this->container->set('messenger', $this->messenger);
-        $this->container->set('entity_type.manager', $entityTypeManager);
-        $this->container->set('database', $this->database);
-        $this->container->set('config.factory', $configFactory);
-        $this->container->set('logger.factory', $this->getLoggerFactoryMock($logger));
+  /**
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   * @throws Exception
+   */
+  protected function setUp(): void {
+    parent::setUp();
 
-        $this->controller = new GoogleAuthController(
-            $entityTypeManager,
-            $this->database,
-            $configFactory,
-            $this->getLoggerFactoryMock($logger)
-        );
-        $this->controller->setMessenger($this->messenger);
-        $this->controller->setStringTranslation($this->container->get('string_translation'));
-    }
+    $this->database = $this->createMock(Connection::class);
+    $this->applicationStorage = $this->createMock(ApplicationStorage::class);
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $this->messenger = $this->createMock(MessengerInterface::class);
 
-    /**
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     */
-    public function testCreate(): void
-    {
-        $controller = GoogleAuthController::create($this->container);
-        $this->assertInstanceOf(GoogleAuthController::class, $controller);
-    }
+    $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $entityTypeManager->method('getStorage')->with('membership_application')->willReturn($this->applicationStorage);
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testGetClientIDAndSecret(): void
-    {
-        $methodID = new ReflectionMethod($this->controller, 'getClientID');
-        $this->assertEquals('', $methodID->invoke($this->controller));
+    $config = $this->createMock(ImmutableConfig::class);
+    $configFactory = $this->createMock(ConfigFactoryInterface::class);
+    $configFactory->method('get')->with('esn_membership_manager.settings')->willReturn($config);
 
-        $methodSecret = new ReflectionMethod($this->controller, 'getClientSecret');
-        $this->assertEquals('', $methodSecret->invoke($this->controller));
+    $this->session = new Session(new MockArraySessionStorage());
+    $this->request = new Request();
+    $this->request->setSession($this->session);
 
-        $config = $this->createMock(ImmutableConfig::class);
-        $config->method('get')->willReturnMap([
-            ['google_auth_client_id', 'test_client_id_123'],
-            ['google_auth_client_secret', 'test_client_secret_456'],
-        ]);
-        $configFactory = $this->createMock(ConfigFactoryInterface::class);
-        $configFactory->method('get')->with('esn_membership_manager.settings')->willReturn($config);
+    $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
+    $urlGenerator->method('generateFromRoute')->willReturnCallback(function ($route) {
+      return match ($route) {
+        'esn_membership_manager.dashboard' => '/memberships/dashboard',
+        'esn_membership_manager.apply' => '/memberships/apply',
+        'esn_membership_manager.google_auth' => 'https://example.com/memberships/auth/google',
+        'esn_membership_manager.about' => '/memberships/about',
+        default => '/unknown',
+      };
+    });
 
-        $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-        $entityTypeManager->method('getStorage')->with('membership_application')->willReturn($this->applicationStorage);
+    $this->container->set('url_generator', $urlGenerator);
+    $this->container->set('messenger', $this->messenger);
+    $this->container->set('entity_type.manager', $entityTypeManager);
+    $this->container->set('database', $this->database);
+    $this->container->set('config.factory', $configFactory);
+    $this->container->set('logger.factory', $this->getLoggerFactoryMock($logger));
 
-        $controller = new GoogleAuthController(
-            $entityTypeManager,
-            $this->database,
-            $configFactory,
-            $this->getLoggerFactoryMock()
-        );
+    $this->controller = new GoogleAuthController(
+      $entityTypeManager,
+      $this->database,
+      $configFactory,
+      $this->getLoggerFactoryMock($logger),
+    );
+    $this->controller->setMessenger($this->messenger);
+    $this->controller->setStringTranslation($this->container->get('string_translation'));
+  }
 
-        $this->assertEquals('test_client_id_123', $methodID->invoke($controller));
-        $this->assertEquals('test_client_secret_456', $methodSecret->invoke($controller));
-    }
+  /**
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   */
+  public function testCreate(): void {
+    $controller = GoogleAuthController::create($this->container);
+    $this->assertInstanceOf(GoogleAuthController::class, $controller);
+  }
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testGetRedirectURI(): void
-    {
-        $method = new ReflectionMethod($this->controller, 'getRedirectURI');
-        $result = $method->invoke($this->controller, $this->request);
-        $this->assertEquals('https://example.com/memberships/auth/google', $result);
-    }
+  /**
+   * @throws ReflectionException
+   */
+  public function testGetClientIDAndSecret(): void {
+    $methodID = new ReflectionMethod($this->controller, 'getClientID');
+    $this->assertEquals('', $methodID->invoke($this->controller));
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testLoginSuccessWhenApplicationExists(): void
-    {
-        $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(1);
+    $methodSecret = new ReflectionMethod($this->controller, 'getClientSecret');
+    $this->assertEquals('', $methodSecret->invoke($this->controller));
 
-        $payload = ['email' => self::TEST_EMAIL];
-        $stateData = ['type' => 'login'];
+    $config = $this->createMock(ImmutableConfig::class);
+    $config->method('get')->willReturnMap([
+      ['google_auth_client_id', 'test_client_id_123'],
+      ['google_auth_client_secret', 'test_client_secret_456'],
+    ]);
+    $configFactory = $this->createMock(ConfigFactoryInterface::class);
+    $configFactory->method('get')->with('esn_membership_manager.settings')->willReturn($config);
 
-        $method = new ReflectionMethod($this->controller, 'onGoogleAuthSuccess');
-        /** @var RedirectResponse $response */
-        $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
+    $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $entityTypeManager->method('getStorage')->with('membership_application')->willReturn($this->applicationStorage);
 
-        $this->assertEquals('/memberships/dashboard', $response->getTargetUrl());
-        $this->assertEquals(self::TEST_EMAIL, $this->session->get('login_verified_email'));
-        $this->assertEquals(['auth_success' => true, 'email' => self::TEST_EMAIL], $this->session->get('login_email_authentication_data'));
-    }
+    $controller = new GoogleAuthController(
+      $entityTypeManager,
+      $this->database,
+      $configFactory,
+      $this->getLoggerFactoryMock(),
+    );
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testLoginFailsWhenApplicationDoesNotExist(): void
-    {
-        $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(0);
-        $this->messenger->expects($this->once())->method('addError');
+    $this->assertEquals('test_client_id_123', $methodID->invoke($controller));
+    $this->assertEquals('test_client_secret_456', $methodSecret->invoke($controller));
+  }
 
-        $payload = ['email' => self::TEST_EMAIL];
-        $stateData = ['type' => 'login'];
+  /**
+   * @throws ReflectionException
+   */
+  public function testGetRedirectURI(): void {
+    $method = new ReflectionMethod($this->controller, 'getRedirectURI');
+    $result = $method->invoke($this->controller, $this->request);
+    $this->assertEquals('https://example.com/memberships/auth/google', $result);
+  }
 
-        $method = new ReflectionMethod($this->controller, 'onGoogleAuthSuccess');
-        /** @var RedirectResponse $response */
-        $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
+  /**
+   * @throws ReflectionException
+   */
+  public function testLoginSuccessWhenApplicationExists(): void {
+    $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(1);
 
-        $this->assertEquals('/memberships/apply', $response->getTargetUrl());
-        $this->assertNull($this->session->get('login_verified_email'));
-    }
+    $payload = ['email' => self::TEST_EMAIL];
+    $stateData = ['type' => 'login'];
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testRegisterFailsWhenApplicationAlreadyExists(): void
-    {
-        $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(1);
-        $this->messenger->expects($this->once())->method('addError');
+    $method = new ReflectionMethod($this->controller, 'onGoogleAuthSuccess');
+    /** @var RedirectResponse $response */
+    $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
 
-        $payload = ['email' => self::TEST_EMAIL];
-        $stateData = ['type' => 'register'];
+    $this->assertEquals('/memberships/dashboard', $response->getTargetUrl());
+    $this->assertEquals(self::TEST_EMAIL, $this->session->get('login_verified_email'));
+    $this->assertEquals(['auth_success' => TRUE, 'email' => self::TEST_EMAIL],
+      $this->session->get('login_email_authentication_data'));
+  }
 
-        $method = new ReflectionMethod($this->controller, 'onGoogleAuthSuccess');
-        /** @var RedirectResponse $response */
-        $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
+  /**
+   * @throws ReflectionException
+   */
+  public function testLoginFailsWhenApplicationDoesNotExist(): void {
+    $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(0);
+    $this->messenger->expects($this->once())->method('addError');
 
-        $this->assertEquals('/memberships/dashboard', $response->getTargetUrl());
-    }
+    $payload = ['email' => self::TEST_EMAIL];
+    $stateData = ['type' => 'login'];
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testRegisterSuccessCreatesInProgressApplicationAndPrefillsData(): void
-    {
-        $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(0);
+    $method = new ReflectionMethod($this->controller, 'onGoogleAuthSuccess');
+    /** @var RedirectResponse $response */
+    $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
 
-        $mergeQuery = $this->createMock(Merge::class);
-        $mergeQuery->method('key')->willReturnSelf();
-        $mergeQuery->method('fields')->willReturnSelf();
-        $mergeQuery->expects($this->once())->method('execute');
+    $this->assertEquals('/memberships/apply', $response->getTargetUrl());
+    $this->assertNull($this->session->get('login_verified_email'));
+  }
 
-        $this->database->method('merge')
-            ->with('esn_membership_manager_in_progress_applications')
-            ->willReturn($mergeQuery);
+  /**
+   * @throws ReflectionException
+   */
+  public function testRegisterFailsWhenApplicationAlreadyExists(): void {
+    $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(1);
+    $this->messenger->expects($this->once())->method('addError');
 
-        $this->messenger->expects($this->once())->method('addStatus');
+    $payload = ['email' => self::TEST_EMAIL];
+    $stateData = ['type' => 'register'];
 
-        $payload = [
-            'email' => self::TEST_EMAIL,
-            'given_name' => 'John',
-            'family_name' => 'Doe',
-        ];
-        $stateData = ['type' => 'register'];
+    $method = new ReflectionMethod($this->controller, 'onGoogleAuthSuccess');
+    /** @var RedirectResponse $response */
+    $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
 
-        $method = new ReflectionMethod($this->controller, 'onGoogleAuthSuccess');
-        /** @var RedirectResponse $response */
-        $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
+    $this->assertEquals('/memberships/dashboard', $response->getTargetUrl());
+  }
 
-        $this->assertEquals('/memberships/apply', $response->getTargetUrl());
-        $this->assertEquals(self::TEST_EMAIL, $this->session->get('register_verified_email'));
-        $this->assertEquals(['auth_success' => true, 'email' => self::TEST_EMAIL], $this->session->get('register_email_authentication_data'));
+  /**
+   * @throws ReflectionException
+   */
+  public function testRegisterSuccessCreatesInProgressApplicationAndPrefillsData(): void {
+    $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(0);
 
-        $savedData = $this->session->get('application_form_saved_data');
-        $this->assertEquals(self::TEST_EMAIL, $savedData['email']);
-    }
+    $mergeQuery = $this->createMock(Merge::class);
+    $mergeQuery->method('key')->willReturnSelf();
+    $mergeQuery->method('fields')->willReturnSelf();
+    $mergeQuery->expects($this->once())->method('execute');
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testOnGoogleAuthSuccessWithUnknownTypeRedirectsToAbout(): void
-    {
-        $this->messenger->expects($this->once())->method('addError');
+    $this->database->method('merge')
+      ->with('esn_membership_manager_in_progress_applications')
+      ->willReturn($mergeQuery);
 
-        $payload = ['email' => self::TEST_EMAIL];
-        $stateData = ['type' => 'unknown'];
+    $this->messenger->expects($this->once())->method('addStatus');
 
-        $method = new ReflectionMethod($this->controller, 'onGoogleAuthSuccess');
-        /** @var RedirectResponse $response */
-        $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
+    $payload = [
+      'email' => self::TEST_EMAIL,
+      'given_name' => 'John',
+      'family_name' => 'Doe',
+    ];
+    $stateData = ['type' => 'register'];
 
-        $this->assertEquals('/memberships/about', $response->getTargetUrl());
-    }
+    $method = new ReflectionMethod($this->controller, 'onGoogleAuthSuccess');
+    /** @var RedirectResponse $response */
+    $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testAuthFailureRedirectsBasedOnState(): void
-    {
-        $this->messenger->expects($this->exactly(3))->method('addError');
+    $this->assertEquals('/memberships/apply', $response->getTargetUrl());
+    $this->assertEquals(self::TEST_EMAIL, $this->session->get('register_verified_email'));
+    $this->assertEquals(['auth_success' => TRUE, 'email' => self::TEST_EMAIL],
+      $this->session->get('register_email_authentication_data'));
 
-        $method = new ReflectionMethod($this->controller, 'onGoogleAuthFailure');
+    $savedData = $this->session->get('application_form_saved_data');
+    $this->assertEquals(self::TEST_EMAIL, $savedData['email']);
+  }
 
-        /** @var RedirectResponse $loginFailResponse */
-        $loginFailResponse = $method->invoke($this->controller, 'Error message', ['type' => 'login'], $this->request);
-        $this->assertEquals('/memberships/dashboard', $loginFailResponse->getTargetUrl());
+  /**
+   * @throws ReflectionException
+   */
+  public function testOnGoogleAuthSuccessWithUnknownTypeRedirectsToAbout(): void {
+    $this->messenger->expects($this->once())->method('addError');
 
-        /** @var RedirectResponse $regFailResponse */
-        $regFailResponse = $method->invoke($this->controller, 'Error message', ['type' => 'register'], $this->request);
-        $this->assertEquals('/memberships/apply', $regFailResponse->getTargetUrl());
+    $payload = ['email' => self::TEST_EMAIL];
+    $stateData = ['type' => 'unknown'];
 
-        /** @var RedirectResponse $defaultFailResponse */
-        $defaultFailResponse = $method->invoke($this->controller, 'Error message', null, $this->request);
-        $this->assertEquals('/memberships/dashboard', $defaultFailResponse->getTargetUrl());
-    }
+    $method = new ReflectionMethod($this->controller, 'onGoogleAuthSuccess');
+    /** @var RedirectResponse $response */
+    $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
+
+    $this->assertEquals('/memberships/about', $response->getTargetUrl());
+  }
+
+  /**
+   * @throws ReflectionException
+   */
+  public function testAuthFailureRedirectsBasedOnState(): void {
+    $this->messenger->expects($this->exactly(3))->method('addError');
+
+    $method = new ReflectionMethod($this->controller, 'onGoogleAuthFailure');
+
+    /** @var RedirectResponse $loginFailResponse */
+    $loginFailResponse = $method->invoke($this->controller, 'Error message', ['type' => 'login'], $this->request);
+    $this->assertEquals('/memberships/dashboard', $loginFailResponse->getTargetUrl());
+
+    /** @var RedirectResponse $regFailResponse */
+    $regFailResponse = $method->invoke($this->controller, 'Error message', ['type' => 'register'], $this->request);
+    $this->assertEquals('/memberships/apply', $regFailResponse->getTargetUrl());
+
+    /** @var RedirectResponse $defaultFailResponse */
+    $defaultFailResponse = $method->invoke($this->controller, 'Error message', NULL, $this->request);
+    $this->assertEquals('/memberships/dashboard', $defaultFailResponse->getTargetUrl());
+  }
+
 }

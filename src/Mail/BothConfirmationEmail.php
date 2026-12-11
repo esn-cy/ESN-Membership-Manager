@@ -5,44 +5,41 @@ namespace Drupal\esn_membership_manager\Mail;
 use Drupal\esn_membership_manager\Config\MembershipSettings;
 use Drupal\omnia\Mail\EmailInterface;
 
-class BothConfirmationEmail extends MembershipEmailBase implements EmailInterface
-{
-    private string $name;
+class BothConfirmationEmail extends MembershipEmailBase implements EmailInterface {
 
-    public function __construct(
-        string $name,
-    )
-    {
-        $this->name = $name;
-    }
+  private string $name;
 
-    /**
-     * {@inheritDoc}
-     */
-    public static function getKey(): string
-    {
-        return 'emm_both_confirmation';
-    }
+  public function __construct(
+    string $name,
+  ) {
+    $this->name = $name;
+  }
 
-    /**
-     * {@inheritDoc}
-     */
-    public function getSubject(): string
-    {
-        $membershipSettings = new MembershipSettings($this->configFactory);
+  /**
+   * {@inheritDoc}
+   */
+  public static function getKey(): string {
+    return 'emm_both_confirmation';
+  }
 
-        $schemeName = $membershipSettings->getPassName() ?? 'ESN Pass';
+  /**
+   * {@inheritDoc}
+   */
+  public function getSubject(): string {
+    $membershipSettings = new MembershipSettings($this->configFactory);
 
-        return "$schemeName and ESNcard Application Received";
-    }
+    $schemeName = $membershipSettings->getPassName() ?? 'ESN Pass';
 
-    /**
-     * {@inheritDoc}
-     */
-    public function getVariables(): array
-    {
-        return array_merge(parent::getVariables(), [
-            'name' => $this->name ?? '',
-        ]);
-    }
+    return "$schemeName and ESNcard Application Received";
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function getVariables(): array {
+    return array_merge(parent::getVariables(), [
+      'name' => $this->name ?? '',
+    ]);
+  }
+
 }

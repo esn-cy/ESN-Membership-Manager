@@ -13,129 +13,124 @@ use Drupal\Tests\esn_membership_manager\Unit\MembershipManagerTestCase;
  * @covers \Drupal\esn_membership_manager\Service\FileService
  * @group esn_membership_manager
  */
-class FileServiceTest extends MembershipManagerTestCase
-{
-    public function testCreateApplicationFileWithApplicationID(): void
-    {
-        $fileService = $this->getMockBuilder(FileService::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['createFile'])
-            ->getMock();
+class FileServiceTest extends MembershipManagerTestCase {
 
-        $fileService->expects($this->once())
-            ->method('createFile')
-            ->with(
-                'raw-file-data',
-                'membership://proofs',
-                'proof_123',
-                'esn_membership_manager',
-                ['membership_application' => 123]
-            )
-            ->willReturn('42');
+  public function testCreateApplicationFileWithApplicationID(): void {
+    $fileService = $this->getMockBuilder(FileService::class)
+      ->disableOriginalConstructor()
+      ->onlyMethods(['createFile'])
+      ->getMock();
 
-        $result = $fileService->createApplicationFile('raw-file-data', 'membership://proofs', 'proof_123', 123);
-        $this->assertEquals('42', $result);
-    }
+    $fileService->expects($this->once())
+      ->method('createFile')
+      ->with(
+        'raw-file-data',
+        'membership://proofs',
+        'proof_123',
+        'esn_membership_manager',
+        ['membership_application' => 123],
+      )
+      ->willReturn('42');
 
-    public function testCreateApplicationFileWithoutApplicationID(): void
-    {
-        $fileService = $this->getMockBuilder(FileService::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['createFile'])
-            ->getMock();
+    $result = $fileService->createApplicationFile('raw-file-data', 'membership://proofs', 'proof_123', 123);
+    $this->assertEquals('42', $result);
+  }
 
-        $fileService->expects($this->once())
-            ->method('createFile')
-            ->with(
-                'raw-file-data',
-                'membership://proofs',
-                'proof_temp',
-                'esn_membership_manager',
-                []
-            )
-            ->willReturn(null);
+  public function testCreateApplicationFileWithoutApplicationID(): void {
+    $fileService = $this->getMockBuilder(FileService::class)
+      ->disableOriginalConstructor()
+      ->onlyMethods(['createFile'])
+      ->getMock();
 
-        $result = $fileService->createApplicationFile('raw-file-data', 'membership://proofs', 'proof_temp', null);
-        $this->assertNull($result);
-    }
+    $fileService->expects($this->once())
+      ->method('createFile')
+      ->with(
+        'raw-file-data',
+        'membership://proofs',
+        'proof_temp',
+        'esn_membership_manager',
+        [],
+      )
+      ->willReturn(NULL);
 
-    public function testSaveApplicationFileWithApplicationID(): void
-    {
-        $fileService = $this->getMockBuilder(FileService::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['saveFile'])
-            ->getMock();
+    $result = $fileService->createApplicationFile('raw-file-data', 'membership://proofs', 'proof_temp', NULL);
+    $this->assertNull($result);
+  }
 
-        $fileService->expects($this->once())
-            ->method('saveFile')
-            ->with(
-                42,
-                'esn_membership_manager',
-                ['membership_application' => 'app-99']
-            )
-            ->willReturn(true);
+  public function testSaveApplicationFileWithApplicationID(): void {
+    $fileService = $this->getMockBuilder(FileService::class)
+      ->disableOriginalConstructor()
+      ->onlyMethods(['saveFile'])
+      ->getMock();
 
-        $result = $fileService->saveApplicationFile(42, 'app-99');
-        $this->assertTrue($result);
-    }
+    $fileService->expects($this->once())
+      ->method('saveFile')
+      ->with(
+        42,
+        'esn_membership_manager',
+        ['membership_application' => 'app-99'],
+      )
+      ->willReturn(TRUE);
 
-    public function testSaveApplicationFileWithoutApplicationID(): void
-    {
-        $fileService = $this->getMockBuilder(FileService::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['saveFile'])
-            ->getMock();
+    $result = $fileService->saveApplicationFile(42, 'app-99');
+    $this->assertTrue($result);
+  }
 
-        $fileService->expects($this->once())
-            ->method('saveFile')
-            ->with(
-                42,
-                'esn_membership_manager',
-                []
-            )
-            ->willReturn(false);
+  public function testSaveApplicationFileWithoutApplicationID(): void {
+    $fileService = $this->getMockBuilder(FileService::class)
+      ->disableOriginalConstructor()
+      ->onlyMethods(['saveFile'])
+      ->getMock();
 
-        $result = $fileService->saveApplicationFile(42, null);
-        $this->assertFalse($result);
-    }
+    $fileService->expects($this->once())
+      ->method('saveFile')
+      ->with(
+        42,
+        'esn_membership_manager',
+        [],
+      )
+      ->willReturn(FALSE);
 
-    public function testDeleteApplicationFileWithApplicationID(): void
-    {
-        $fileService = $this->getMockBuilder(FileService::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['deleteFile'])
-            ->getMock();
+    $result = $fileService->saveApplicationFile(42, NULL);
+    $this->assertFalse($result);
+  }
 
-        $fileService->expects($this->once())
-            ->method('deleteFile')
-            ->with(
-                42,
-                'esn_membership_manager',
-                ['membership_application' => 555]
-            )
-            ->willReturn(true);
+  public function testDeleteApplicationFileWithApplicationID(): void {
+    $fileService = $this->getMockBuilder(FileService::class)
+      ->disableOriginalConstructor()
+      ->onlyMethods(['deleteFile'])
+      ->getMock();
 
-        $result = $fileService->deleteApplicationFile(42, 555);
-        $this->assertTrue($result);
-    }
+    $fileService->expects($this->once())
+      ->method('deleteFile')
+      ->with(
+        42,
+        'esn_membership_manager',
+        ['membership_application' => 555],
+      )
+      ->willReturn(TRUE);
 
-    public function testDeleteApplicationFileWithoutApplicationID(): void
-    {
-        $fileService = $this->getMockBuilder(FileService::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['deleteFile'])
-            ->getMock();
+    $result = $fileService->deleteApplicationFile(42, 555);
+    $this->assertTrue($result);
+  }
 
-        $fileService->expects($this->once())
-            ->method('deleteFile')
-            ->with(
-                42,
-                'esn_membership_manager',
-                []
-            )
-            ->willReturn(false);
+  public function testDeleteApplicationFileWithoutApplicationID(): void {
+    $fileService = $this->getMockBuilder(FileService::class)
+      ->disableOriginalConstructor()
+      ->onlyMethods(['deleteFile'])
+      ->getMock();
 
-        $result = $fileService->deleteApplicationFile(42, null);
-        $this->assertFalse($result);
-    }
+    $fileService->expects($this->once())
+      ->method('deleteFile')
+      ->with(
+        42,
+        'esn_membership_manager',
+        [],
+      )
+      ->willReturn(FALSE);
+
+    $result = $fileService->deleteApplicationFile(42, NULL);
+    $this->assertFalse($result);
+  }
+
 }

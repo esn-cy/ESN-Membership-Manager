@@ -13,52 +13,48 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Handles file downloads for the 'membership://' scheme.
  */
-class FileAccessController extends FileAccessControllerBase
-{
-    protected LoggerChannelInterface $logger;
+class FileAccessController extends FileAccessControllerBase {
 
-    public function __construct(
-        LoggerChannelFactoryInterface $loggerFactory
-    )
-    {
-        parent::__construct($loggerFactory);
-        $this->logger = $loggerFactory->get('esn_membership_manager');
-    }
+  protected LoggerChannelInterface $logger;
 
-    public static function create(ContainerInterface $container): self
-    {
-        /** @var LoggerChannelFactoryInterface $loggerFactory */
-        $loggerFactory = $container->get('logger.factory');
+  public function __construct(
+    LoggerChannelFactoryInterface $loggerFactory,
+  ) {
+    parent::__construct($loggerFactory);
+    $this->logger = $loggerFactory->get('esn_membership_manager');
+  }
 
-        return new static(
-            $loggerFactory,
-        );
-    }
+  public static function create(ContainerInterface $container): self {
+    /** @var LoggerChannelFactoryInterface $loggerFactory */
+    $loggerFactory = $container->get('logger.factory');
 
-    function schemeName(): string
-    {
-        return 'membership';
-    }
+    return new static(
+      $loggerFactory,
+    );
+  }
 
-    function streamWrapper(): StreamWrapperBase
-    {
-        return new MembershipStreamWrapper();
-    }
+  function schemeName(): string {
+    return 'membership';
+  }
 
-    /**
-     * Downloads a file from the membership scheme.
-     *
-     * @param string $applicationID
-     *   The application ID.
-     * @param string $filename
-     *   The filename.
-     *
-     * @return Response
-     */
-    public function downloadMembershipFile(string $applicationID, string $filename): Response
-    {
-        $uri = $applicationID . '/' . $filename;
+  function streamWrapper(): StreamWrapperBase {
+    return new MembershipStreamWrapper();
+  }
 
-        return $this->download($uri);
-    }
+  /**
+   * Downloads a file from the membership scheme.
+   *
+   * @param string $applicationID
+   *   The application ID.
+   * @param string $filename
+   *   The filename.
+   *
+   * @return Response
+   */
+  public function downloadMembershipFile(string $applicationID, string $filename): Response {
+    $uri = $applicationID . '/' . $filename;
+
+    return $this->download($uri);
+  }
+
 }

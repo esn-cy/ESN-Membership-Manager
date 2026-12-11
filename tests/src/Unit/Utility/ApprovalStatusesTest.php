@@ -16,253 +16,236 @@ use PHPUnit\Framework\TestCase;
  * @group esn_membership_manager
  * @noinspection PhpUnnecessaryFullyQualifiedNameInspection
  */
-class ApprovalStatusesTest extends TestCase
-{
-    /**
-     * Tests getStatuses() with a single simple status.
-     */
-    public function testGetStatusesSingleSimpleStatus(): void
-    {
-        $statuses = ApprovalStatuses::getStatuses('Pending');
+class ApprovalStatusesTest extends TestCase {
 
-        $this->assertCount(1, $statuses);
-        $this->assertInstanceOf(Status::class, $statuses[0]);
-        $this->assertSame('Pending', $statuses[0]->status);
-        $this->assertSame('', $statuses[0]->category);
-        $this->assertSame('', $statuses[0]->issue);
-    }
+  /**
+   * Tests getStatuses() with a single simple status.
+   */
+  public function testGetStatusesSingleSimpleStatus(): void {
+    $statuses = ApprovalStatuses::getStatuses('Pending');
 
-    /**
-     * Tests getStatuses() with a single compound status (with category and issue).
-     */
-    public function testGetStatusesSingleCompoundStatus(): void
-    {
-        $statuses = ApprovalStatuses::getStatuses('Pending-Name-Changed');
+    $this->assertCount(1, $statuses);
+    $this->assertInstanceOf(Status::class, $statuses[0]);
+    $this->assertSame('Pending', $statuses[0]->status);
+    $this->assertSame('', $statuses[0]->category);
+    $this->assertSame('', $statuses[0]->issue);
+  }
 
-        $this->assertCount(1, $statuses);
-        $this->assertSame('Pending', $statuses[0]->status);
-        $this->assertSame('Name', $statuses[0]->category);
-        $this->assertSame('Changed', $statuses[0]->issue);
-    }
+  /**
+   * Tests getStatuses() with a single compound status (with category and issue).
+   */
+  public function testGetStatusesSingleCompoundStatus(): void {
+    $statuses = ApprovalStatuses::getStatuses('Pending-Name-Changed');
 
-    /**
-     * Tests getStatuses() with multiple statuses separated by slashes.
-     */
-    public function testGetStatusesMultipleStatuses(): void
-    {
-        $raw = 'Pending-Name-Changed / Rejected-Photo-TooBlurry / Approved';
-        $statuses = ApprovalStatuses::getStatuses($raw);
+    $this->assertCount(1, $statuses);
+    $this->assertSame('Pending', $statuses[0]->status);
+    $this->assertSame('Name', $statuses[0]->category);
+    $this->assertSame('Changed', $statuses[0]->issue);
+  }
 
-        $this->assertCount(3, $statuses);
-        $this->assertSame('Pending', $statuses[0]->status);
-        $this->assertSame('Name', $statuses[0]->category);
-        $this->assertSame('Changed', $statuses[0]->issue);
+  /**
+   * Tests getStatuses() with multiple statuses separated by slashes.
+   */
+  public function testGetStatusesMultipleStatuses(): void {
+    $raw = 'Pending-Name-Changed / Rejected-Photo-TooBlurry / Approved';
+    $statuses = ApprovalStatuses::getStatuses($raw);
 
-        $this->assertSame('Rejected', $statuses[1]->status);
-        $this->assertSame('Photo', $statuses[1]->category);
-        $this->assertSame('TooBlurry', $statuses[1]->issue);
+    $this->assertCount(3, $statuses);
+    $this->assertSame('Pending', $statuses[0]->status);
+    $this->assertSame('Name', $statuses[0]->category);
+    $this->assertSame('Changed', $statuses[0]->issue);
 
-        $this->assertSame('Approved', $statuses[2]->status);
-        $this->assertSame('', $statuses[2]->category);
-        $this->assertSame('', $statuses[2]->issue);
-    }
+    $this->assertSame('Rejected', $statuses[1]->status);
+    $this->assertSame('Photo', $statuses[1]->category);
+    $this->assertSame('TooBlurry', $statuses[1]->issue);
 
-    /**
-     * Tests getDominantStatus() when rawStatus contains no slashes.
-     */
-    public function testGetDominantStatusWithoutSlash(): void
-    {
-        // Simple status
-        $status = ApprovalStatuses::getDominantStatus('Approved');
-        $this->assertSame('Approved', $status->status);
+    $this->assertSame('Approved', $statuses[2]->status);
+    $this->assertSame('', $statuses[2]->category);
+    $this->assertSame('', $statuses[2]->issue);
+  }
 
-        // Compound status: extracts leading alpha characters
-        $compound = ApprovalStatuses::getDominantStatus('Pending-Identity-Expired');
-        $this->assertSame('Pending', $compound->status);
+  /**
+   * Tests getDominantStatus() when rawStatus contains no slashes.
+   */
+  public function testGetDominantStatusWithoutSlash(): void {
+    // Simple status
+    $status = ApprovalStatuses::getDominantStatus('Approved');
+    $this->assertSame('Approved', $status->status);
 
-        // Fallback when no leading alpha chars match
-        $nonAlpha = ApprovalStatuses::getDominantStatus('123');
-        $this->assertSame('123', $nonAlpha->status);
-    }
+    // Compound status: extracts leading alpha characters
+    $compound = ApprovalStatuses::getDominantStatus('Pending-Identity-Expired');
+    $this->assertSame('Pending', $compound->status);
 
-    /**
-     * Tests getDominantStatus() priority when Negative status is present.
-     */
-    public function testGetDominantStatusNegativeDominates(): void
-    {
-        // Rejected dominates even if positive or pending statuses are present, and clears issue
-        $raw = 'Approved/Rejected-Photo-Blurry/Paid';
-        $dominant = ApprovalStatuses::getDominantStatus($raw);
+    // Fallback when no leading alpha chars match
+    $nonAlpha = ApprovalStatuses::getDominantStatus('123');
+    $this->assertSame('123', $nonAlpha->status);
+  }
 
-        $this->assertSame('Rejected', $dominant->status);
-        $this->assertSame('', $dominant->category);
-        $this->assertSame('', $dominant->issue);
-    }
+  /**
+   * Tests getDominantStatus() priority when Negative status is present.
+   */
+  public function testGetDominantStatusNegativeDominates(): void {
+    // Rejected dominates even if positive or pending statuses are present, and clears issue
+    $raw = 'Approved/Rejected-Photo-Blurry/Paid';
+    $dominant = ApprovalStatuses::getDominantStatus($raw);
 
-    /**
-     * Tests getDominantStatus() priority when Blacklisted is present.
-     */
-    public function testGetDominantStatusBlacklistedDominatesOverPendingAndPositive(): void
-    {
-        $raw = 'Approved/Blacklisted/Pending';
-        $dominant = ApprovalStatuses::getDominantStatus($raw);
+    $this->assertSame('Rejected', $dominant->status);
+    $this->assertSame('', $dominant->category);
+    $this->assertSame('', $dominant->issue);
+  }
 
-        $this->assertSame(ApprovalStatuses::Blacklisted, $dominant->status);
-    }
+  /**
+   * Tests getDominantStatus() priority when Blacklisted is present.
+   */
+  public function testGetDominantStatusBlacklistedDominatesOverPendingAndPositive(): void {
+    $raw = 'Approved/Blacklisted/Pending';
+    $dominant = ApprovalStatuses::getDominantStatus($raw);
 
-    /**
-     * Tests getDominantStatus() priority when Pending is present.
-     */
-    public function testGetDominantStatusPendingDominatesOverPositive(): void
-    {
-        $raw = 'Approved/Pending/Paid';
-        $dominant = ApprovalStatuses::getDominantStatus($raw);
+    $this->assertSame(ApprovalStatuses::Blacklisted, $dominant->status);
+  }
 
-        $this->assertSame(ApprovalStatuses::Pending, $dominant->status);
-    }
+  /**
+   * Tests getDominantStatus() priority when Pending is present.
+   */
+  public function testGetDominantStatusPendingDominatesOverPositive(): void {
+    $raw = 'Approved/Pending/Paid';
+    $dominant = ApprovalStatuses::getDominantStatus($raw);
 
-    /**
-     * Tests getDominantStatus() positive statuses hierarchy: Approved < Paid < Issued < Delivered.
-     */
-    public function testGetDominantStatusPositiveHierarchy(): void
-    {
-        $raw1 = 'Approved/Paid';
-        $this->assertSame(ApprovalStatuses::Paid, ApprovalStatuses::getDominantStatus($raw1)->status);
+    $this->assertSame(ApprovalStatuses::Pending, $dominant->status);
+  }
 
-        $raw2 = 'Paid/Approved/Issued';
-        $this->assertSame(ApprovalStatuses::Issued, ApprovalStatuses::getDominantStatus($raw2)->status);
+  /**
+   * Tests getDominantStatus() positive statuses hierarchy: Approved < Paid < Issued < Delivered.
+   */
+  public function testGetDominantStatusPositiveHierarchy(): void {
+    $raw1 = 'Approved/Paid';
+    $this->assertSame(ApprovalStatuses::Paid, ApprovalStatuses::getDominantStatus($raw1)->status);
 
-        $raw3 = 'Delivered/Issued/Paid/Approved';
-        $this->assertSame(ApprovalStatuses::Delivered, ApprovalStatuses::getDominantStatus($raw3)->status);
-    }
+    $raw2 = 'Paid/Approved/Issued';
+    $this->assertSame(ApprovalStatuses::Issued, ApprovalStatuses::getDominantStatus($raw2)->status);
 
-    /**
-     * Tests getDominantStatus() fallback when no known statuses match.
-     */
-    public function testGetDominantStatusFallback(): void
-    {
-        $raw = 'CustomStatusAlpha/CustomStatusBeta';
-        $dominant = ApprovalStatuses::getDominantStatus($raw);
+    $raw3 = 'Delivered/Issued/Paid/Approved';
+    $this->assertSame(ApprovalStatuses::Delivered, ApprovalStatuses::getDominantStatus($raw3)->status);
+  }
 
-        $this->assertSame('CustomStatusAlpha', $dominant->status);
-    }
+  /**
+   * Tests getDominantStatus() fallback when no known statuses match.
+   */
+  public function testGetDominantStatusFallback(): void {
+    $raw = 'CustomStatusAlpha/CustomStatusBeta';
+    $dominant = ApprovalStatuses::getDominantStatus($raw);
 
-    /**
-     * Tests canAddStatus() when adding Positive status 'Approved'.
-     */
-    public function testCanAddStatusApproved(): void
-    {
-        // Pending application -> can be approved
-        $this->assertNull(ApprovalStatuses::canAddStatus('Pending', ApprovalStatuses::Approved));
+    $this->assertSame('CustomStatusAlpha', $dominant->status);
+  }
 
-        // Already approved -> issue
-        $issueApproved = ApprovalStatuses::canAddStatus('Approved', ApprovalStatuses::Approved);
-        $this->assertSame('This application already been approved or rejected.', $issueApproved);
+  /**
+   * Tests canAddStatus() when adding Positive status 'Approved'.
+   */
+  public function testCanAddStatusApproved(): void {
+    // Pending application -> can be approved
+    $this->assertNull(ApprovalStatuses::canAddStatus('Pending', ApprovalStatuses::Approved));
 
-        // Already rejected -> issue
-        $issueRejected = ApprovalStatuses::canAddStatus('Rejected', ApprovalStatuses::Approved);
-        $this->assertSame('This application already been approved or rejected.', $issueRejected);
-    }
+    // Already approved -> issue
+    $issueApproved = ApprovalStatuses::canAddStatus('Approved', ApprovalStatuses::Approved);
+    $this->assertSame('This application already been approved or rejected.', $issueApproved);
 
-    /**
-     * Tests canAddStatus() when adding Positive status 'Paid'.
-     */
-    public function testCanAddStatusPaid(): void
-    {
-        // Coming from Approved -> allowed
-        $this->assertNull(ApprovalStatuses::canAddStatus('Approved', ApprovalStatuses::Paid));
+    // Already rejected -> issue
+    $issueRejected = ApprovalStatuses::canAddStatus('Rejected', ApprovalStatuses::Approved);
+    $this->assertSame('This application already been approved or rejected.', $issueRejected);
+  }
 
-        // Already Paid -> duplicate
-        $issueAlreadyPaid = ApprovalStatuses::canAddStatus('Paid', ApprovalStatuses::Paid);
-        $this->assertSame('This status has already been applied.', $issueAlreadyPaid);
+  /**
+   * Tests canAddStatus() when adding Positive status 'Paid'.
+   */
+  public function testCanAddStatusPaid(): void {
+    // Coming from Approved -> allowed
+    $this->assertNull(ApprovalStatuses::canAddStatus('Approved', ApprovalStatuses::Paid));
 
-        // Coming directly from Pending (skipping Approved) -> out of order
-        $issueOutOfOrder = ApprovalStatuses::canAddStatus('Pending', ApprovalStatuses::Paid);
-        $this->assertSame('This status has been applied out of order.', $issueOutOfOrder);
-    }
+    // Already Paid -> duplicate
+    $issueAlreadyPaid = ApprovalStatuses::canAddStatus('Paid', ApprovalStatuses::Paid);
+    $this->assertSame('This status has already been applied.', $issueAlreadyPaid);
 
-    /**
-     * Tests canAddStatus() when adding Positive status 'Issued'.
-     */
-    public function testCanAddStatusIssued(): void
-    {
-        // Coming from Paid -> allowed
-        $this->assertNull(ApprovalStatuses::canAddStatus('Paid', ApprovalStatuses::Issued));
+    // Coming directly from Pending (skipping Approved) -> out of order
+    $issueOutOfOrder = ApprovalStatuses::canAddStatus('Pending', ApprovalStatuses::Paid);
+    $this->assertSame('This status has been applied out of order.', $issueOutOfOrder);
+  }
 
-        // Coming from Approved (skipping Paid) -> out of order
-        $issue = ApprovalStatuses::canAddStatus('Approved', ApprovalStatuses::Issued);
-        $this->assertSame('This status has been applied out of order.', $issue);
-    }
+  /**
+   * Tests canAddStatus() when adding Positive status 'Issued'.
+   */
+  public function testCanAddStatusIssued(): void {
+    // Coming from Paid -> allowed
+    $this->assertNull(ApprovalStatuses::canAddStatus('Paid', ApprovalStatuses::Issued));
 
-    /**
-     * Tests canAddStatus() when adding Positive status 'Delivered'.
-     */
-    public function testCanAddStatusDelivered(): void
-    {
-        // Coming from Issued -> allowed
-        $this->assertNull(ApprovalStatuses::canAddStatus('Issued', ApprovalStatuses::Delivered));
-    }
+    // Coming from Approved (skipping Paid) -> out of order
+    $issue = ApprovalStatuses::canAddStatus('Approved', ApprovalStatuses::Issued);
+    $this->assertSame('This status has been applied out of order.', $issue);
+  }
 
-    /**
-     * Tests canAddStatus() when adding Negative status 'Rejected'.
-     */
-    public function testCanAddStatusRejected(): void
-    {
-        // Pending application -> can be rejected
-        $this->assertNull(ApprovalStatuses::canAddStatus('Pending', ApprovalStatuses::Rejected));
+  /**
+   * Tests canAddStatus() when adding Positive status 'Delivered'.
+   */
+  public function testCanAddStatusDelivered(): void {
+    // Coming from Issued -> allowed
+    $this->assertNull(ApprovalStatuses::canAddStatus('Issued', ApprovalStatuses::Delivered));
+  }
 
-        // Approved application -> cannot reject
-        $issueApproved = ApprovalStatuses::canAddStatus('Approved', ApprovalStatuses::Rejected);
-        $this->assertSame('This application already been approved or rejected.', $issueApproved);
+  /**
+   * Tests canAddStatus() when adding Negative status 'Rejected'.
+   */
+  public function testCanAddStatusRejected(): void {
+    // Pending application -> can be rejected
+    $this->assertNull(ApprovalStatuses::canAddStatus('Pending', ApprovalStatuses::Rejected));
 
-        // Already rejected application -> cannot reject again
-        $issueRejected = ApprovalStatuses::canAddStatus('Rejected', ApprovalStatuses::Rejected);
-        $this->assertSame('This application already been approved or rejected.', $issueRejected);
-    }
+    // Approved application -> cannot reject
+    $issueApproved = ApprovalStatuses::canAddStatus('Approved', ApprovalStatuses::Rejected);
+    $this->assertSame('This application already been approved or rejected.', $issueApproved);
 
-    /**
-     * Tests canAddStatus() when adding Auxiliary status 'Blacklisted'.
-     */
-    public function testCanAddStatusBlacklisted(): void
-    {
-        // Cannot blacklist a pending application
-        $issuePending = ApprovalStatuses::canAddStatus('Pending', ApprovalStatuses::Blacklisted);
-        $this->assertSame('This status cannot be applied to a pending application.', $issuePending);
+    // Already rejected application -> cannot reject again
+    $issueRejected = ApprovalStatuses::canAddStatus('Rejected', ApprovalStatuses::Rejected);
+    $this->assertSame('This application already been approved or rejected.', $issueRejected);
+  }
 
-        // Can blacklist an approved or paid application
-        $this->assertNull(ApprovalStatuses::canAddStatus('Approved', ApprovalStatuses::Blacklisted));
-        $this->assertNull(ApprovalStatuses::canAddStatus('Paid', ApprovalStatuses::Blacklisted));
-    }
+  /**
+   * Tests canAddStatus() when adding Auxiliary status 'Blacklisted'.
+   */
+  public function testCanAddStatusBlacklisted(): void {
+    // Cannot blacklist a pending application
+    $issuePending = ApprovalStatuses::canAddStatus('Pending', ApprovalStatuses::Blacklisted);
+    $this->assertSame('This status cannot be applied to a pending application.', $issuePending);
 
-    /**
-     * Tests canAddStatus() with custom unmanaged status returns null.
-     */
-    public function testCanAddStatusCustomStatusReturnsNull(): void
-    {
-        $this->assertNull(ApprovalStatuses::canAddStatus('Pending', 'UnknownStatus'));
-    }
+    // Can blacklist an approved or paid application
+    $this->assertNull(ApprovalStatuses::canAddStatus('Approved', ApprovalStatuses::Blacklisted));
+    $this->assertNull(ApprovalStatuses::canAddStatus('Paid', ApprovalStatuses::Blacklisted));
+  }
 
-    /**
-     * Tests addStatus() concatenates with slash.
-     */
-    public function testAddStatus(): void
-    {
-        $this->assertSame('Pending/Approved', ApprovalStatuses::addStatus('Pending', 'Approved'));
-        $this->assertSame('Pending/Approved/Paid', ApprovalStatuses::addStatus('Pending/Approved', 'Paid'));
-    }
+  /**
+   * Tests canAddStatus() with custom unmanaged status returns null.
+   */
+  public function testCanAddStatusCustomStatusReturnsNull(): void {
+    $this->assertNull(ApprovalStatuses::canAddStatus('Pending', 'UnknownStatus'));
+  }
 
-    /**
-     * Tests removeStatus() removes specified substring and cleans up delimiters.
-     */
-    public function testRemoveStatus(): void
-    {
-        // Removing from middle
-        $this->assertSame('Pending/Paid', ApprovalStatuses::removeStatus('Pending/Approved/Paid', 'Approved'));
+  /**
+   * Tests addStatus() concatenates with slash.
+   */
+  public function testAddStatus(): void {
+    $this->assertSame('Pending/Approved', ApprovalStatuses::addStatus('Pending', 'Approved'));
+    $this->assertSame('Pending/Approved/Paid', ApprovalStatuses::addStatus('Pending/Approved', 'Paid'));
+  }
 
-        // Removing from beginning
-        $this->assertSame('Paid', ApprovalStatuses::removeStatus('Approved/Paid', 'Approved'));
+  /**
+   * Tests removeStatus() removes specified substring and cleans up delimiters.
+   */
+  public function testRemoveStatus(): void {
+    // Removing from middle
+    $this->assertSame('Pending/Paid', ApprovalStatuses::removeStatus('Pending/Approved/Paid', 'Approved'));
 
-        // Removing the only status
-        $this->assertSame('', ApprovalStatuses::removeStatus('Pending', 'Pending'));
-    }
+    // Removing from beginning
+    $this->assertSame('Paid', ApprovalStatuses::removeStatus('Approved/Paid', 'Approved'));
+
+    // Removing the only status
+    $this->assertSame('', ApprovalStatuses::removeStatus('Pending', 'Pending'));
+  }
+
 }

@@ -18,121 +18,128 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 
-class GoogleAuthController extends GoogleAuthControllerBase
-{
-    protected ApplicationStorage $applicationStorage;
-    protected Connection $database;
-    protected MembershipSettings $membershipSettings;
+class GoogleAuthController extends GoogleAuthControllerBase {
 
-    /**
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     */
-    public function __construct(
-        EntityTypeManagerInterface    $entityTypeManager,
-        Connection                    $database,
-        ConfigFactoryInterface        $configFactory,
-        LoggerChannelFactoryInterface $loggerFactory,
-    )
-    {
-        parent::__construct($loggerFactory);
+  protected ApplicationStorage $applicationStorage;
+  protected Connection $database;
+  protected MembershipSettings $membershipSettings;
 
-        /** @var ApplicationStorage $applicationStorage */
-        $applicationStorage = $entityTypeManager->getStorage('membership_application');
+  /**
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   */
+  public function __construct(
+    EntityTypeManagerInterface $entityTypeManager,
+    Connection $database,
+    ConfigFactoryInterface $configFactory,
+    LoggerChannelFactoryInterface $loggerFactory,
+  ) {
+    parent::__construct($loggerFactory);
 
-        $this->applicationStorage = $applicationStorage;
-        $this->database = $database;
-        $this->membershipSettings = new MembershipSettings($configFactory);
-    }
+    /** @var ApplicationStorage $applicationStorage */
+    $applicationStorage = $entityTypeManager->getStorage('membership_application');
 
-    /**
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     */
-    public static function create(ContainerInterface $container): self
-    {
-        /** @var EntityTypeManagerInterface $entityTypeManager */
-        $entityTypeManager = $container->get('entity_type.manager');
+    $this->applicationStorage = $applicationStorage;
+    $this->database = $database;
+    $this->membershipSettings = new MembershipSettings($configFactory);
+  }
 
-        /** @var Connection $database */
-        $database = $container->get('database');
+  /**
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   */
+  public static function create(ContainerInterface $container): self {
+    /** @var EntityTypeManagerInterface $entityTypeManager */
+    $entityTypeManager = $container->get('entity_type.manager');
 
-        /** @var ConfigFactoryInterface $configFactory */
-        $configFactory = $container->get('config.factory');
+    /** @var Connection $database */
+    $database = $container->get('database');
 
-        /** @var LoggerChannelFactoryInterface $loggerFactory */
-        $loggerFactory = $container->get('logger.factory');
+    /** @var ConfigFactoryInterface $configFactory */
+    $configFactory = $container->get('config.factory');
 
-        return new static(
-            $entityTypeManager,
-            $database,
-            $configFactory,
-            $loggerFactory,
-        );
-    }
+    /** @var LoggerChannelFactoryInterface $loggerFactory */
+    $loggerFactory = $container->get('logger.factory');
 
-    protected function getClientID(): string
-    {
-        return $this->membershipSettings->getGoogleAuthClientID() ?? '';
-    }
+    return new static(
+      $entityTypeManager,
+      $database,
+      $configFactory,
+      $loggerFactory,
+    );
+  }
 
-    protected function getClientSecret(): string
-    {
-        return $this->membershipSettings->getGoogleAuthClientSecret() ?? '';
-    }
+  protected function getClientID(): string {
+    return $this->membershipSettings->getGoogleAuthClientID() ?? '';
+  }
 
-    protected function getRedirectURI(Request $request): string
-    {
-        return Url::fromRoute('esn_membership_manager.google_auth', [], ['absolute' => TRUE])->toString();
-    }
+  protected function getClientSecret(): string {
+    return $this->membershipSettings->getGoogleAuthClientSecret() ?? '';
+  }
 
-    protected function onGoogleAuthSuccess(string|TranslatableMarkup $email, array $payload, ?array $stateData, Request $request): RedirectResponse
-    {
-        $type = $stateData['type'] ?? 'login';
-        $session = $request->getSession();
-        $emailExists = $this->applicationStorage->countByEmail($email) > 0;
+  protected function getRedirectURI(Request $request): string {
+    return Url::fromRoute('esn_membership_manager.google_auth', [], ['absolute' => TRUE])->toString();
+  }
 
-        switch ($type) {
-            case 'login':
-                if (!$emailExists) {
-                    $this->messenger()->addError($this->t('No application was found for this Google account. Please apply first.'));
-                    return $this->redirect('esn_membership_manager.apply');
-                }
-                $session->migrate();
-                $session->set('login_verified_email', $email);
-                $session->set('login_email_authentication_data', ['auth_success' => true, 'email' => $email]);
-                return $this->redirect('esn_membership_manager.dashboard');
-            case 'register':
-                if ($emailExists) {
-                    $this->messenger()->addError($this->t('An application with this email already exists. Please log in instead.'));
-                    return $this->redirect('esn_membership_manager.dashboard');
-                }
+  protected function onGoogleAuthSuccess(
+    string|TranslatableMarkup $email,
+    array $payload,
+    ?array $stateData,
+    Request $request,
+  ): RedirectResponse {
+    $type = $stateData['type'] ?? 'login';
+    $session = $request->getSession();
+    $emailExists = $this->applicationStorage->countByEmail($email) > 0;
 
-                $this->database->merge('esn_membership_manager_in_progress_applications')
-                    ->key('email', $email)
-                    ->fields(['date_created' => (new DrupalDateTime())->format('Y-m-d\TH:i:s')])
-                    ->execute();
-
-                $session->migrate();
-                $session->set('register_verified_email', $email);
-                $session->set('register_email_authentication_data', ['auth_success' => true, 'email' => $email]);
-
-                $savedData = $session->get('application_form_saved_data', []);
-                $savedData['email'] = $email;
-                $session->set('application_form_saved_data', $savedData);
-
-                $this->messenger()->addStatus($this->t('Successfully authenticated with Google.'));
-                return $this->redirect('esn_membership_manager.apply');
+    switch ($type) {
+      case 'login':
+        if (!$emailExists) {
+          $this->messenger()->addError(
+            $this->t('No application was found for this Google account. Please apply first.'),
+          );
+          return $this->redirect('esn_membership_manager.apply');
+        }
+        $session->migrate();
+        $session->set('login_verified_email', $email);
+        $session->set('login_email_authentication_data', ['auth_success' => TRUE, 'email' => $email]);
+        return $this->redirect('esn_membership_manager.dashboard');
+      case 'register':
+        if ($emailExists) {
+          $this->messenger()->addError(
+            $this->t('An application with this email already exists. Please log in instead.'),
+          );
+          return $this->redirect('esn_membership_manager.dashboard');
         }
 
-        $this->messenger()->addError($this->t('Something went wrong. Please try again later.'));
-        return $this->redirect('esn_membership_manager.about');
+        $this->database->merge('esn_membership_manager_in_progress_applications')
+          ->key('email', $email)
+          ->fields(['date_created' => (new DrupalDateTime())->format('Y-m-d\TH:i:s')])
+          ->execute();
+
+        $session->migrate();
+        $session->set('register_verified_email', $email);
+        $session->set('register_email_authentication_data', ['auth_success' => TRUE, 'email' => $email]);
+
+        $savedData = $session->get('application_form_saved_data', []);
+        $savedData['email'] = $email;
+        $session->set('application_form_saved_data', $savedData);
+
+        $this->messenger()->addStatus($this->t('Successfully authenticated with Google.'));
+        return $this->redirect('esn_membership_manager.apply');
     }
 
-    protected function onGoogleAuthFailure(string|TranslatableMarkup $errorMessage, ?array $stateData, Request $request): RedirectResponse
-    {
-        $this->messenger()->addError($errorMessage);
-        $type = $stateData['type'] ?? 'login';
-        return $this->redirect($type === 'register' ? 'esn_membership_manager.apply' : 'esn_membership_manager.dashboard');
-    }
+    $this->messenger()->addError($this->t('Something went wrong. Please try again later.'));
+    return $this->redirect('esn_membership_manager.about');
+  }
+
+  protected function onGoogleAuthFailure(
+    string|TranslatableMarkup $errorMessage,
+    ?array $stateData,
+    Request $request,
+  ): RedirectResponse {
+    $this->messenger()->addError($errorMessage);
+    $type = $stateData['type'] ?? 'login';
+    return $this->redirect($type === 'register' ? 'esn_membership_manager.apply' : 'esn_membership_manager.dashboard');
+  }
+
 }

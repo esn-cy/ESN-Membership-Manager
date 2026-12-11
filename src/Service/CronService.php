@@ -9,25 +9,24 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\esn_membership_manager\Cron\GDPRCron;
 
-class CronService
-{
-    protected GDPRCron $gdprCron;
+class CronService {
 
-    /**
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     */
-    public function __construct(
-        EntityTypeManagerInterface    $entityTypeManager,
-        FileService                   $fileService,
-        LoggerChannelFactoryInterface $loggerFactory
-    )
-    {
-        $this->gdprCron = new GDPRCron($entityTypeManager, $fileService, $loggerFactory);
-    }
+  protected GDPRCron $gdprCron;
 
-    function execute(): void
-    {
-        $this->gdprCron->execute();
-    }
+  /**
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   */
+  public function __construct(
+    EntityTypeManagerInterface $entityTypeManager,
+    FileService $fileService,
+    LoggerChannelFactoryInterface $loggerFactory,
+  ) {
+    $this->gdprCron = new GDPRCron($entityTypeManager, $fileService, $loggerFactory);
+  }
+
+  function execute(): void {
+    $this->gdprCron->execute();
+  }
+
 }

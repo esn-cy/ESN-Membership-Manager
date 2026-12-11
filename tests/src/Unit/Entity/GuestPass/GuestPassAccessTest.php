@@ -20,98 +20,93 @@ use PHPUnit\Framework\MockObject\MockObject;
  * @covers \Drupal\esn_membership_manager\Entity\GuestPass\GuestPassAccess
  * @group esn_membership_manager
  */
-class GuestPassAccessTest extends MembershipManagerTestCase
-{
-    private GuestPassAccess $accessHandler;
-    private EntityInterface&MockObject $entity;
+class GuestPassAccessTest extends MembershipManagerTestCase {
 
-    protected function setUp(): void
-    {
-        parent::setUp();
+  private GuestPassAccess $accessHandler;
 
-        $entityType = $this->createMock(EntityTypeInterface::class);
-        $entityType->method('id')->willReturn('guest_pass');
-        $this->accessHandler = new GuestPassAccess($entityType);
+  private EntityInterface&MockObject $entity;
 
-        $language = new Language(['id' => 'en']);
-        $this->entity = $this->createMock(EntityInterface::class);
-        $this->entity->method('language')->willReturn($language);
-        $this->entity->method('getEntityTypeId')->willReturn('guest_pass');
-        $this->entity->method('id')->willReturn('1');
-        $this->entity->method('uuid')->willReturn('uuid-1');
+  protected function setUp(): void {
+    parent::setUp();
+
+    $entityType = $this->createMock(EntityTypeInterface::class);
+    $entityType->method('id')->willReturn('guest_pass');
+    $this->accessHandler = new GuestPassAccess($entityType);
+
+    $language = new Language(['id' => 'en']);
+    $this->entity = $this->createMock(EntityInterface::class);
+    $this->entity->method('language')->willReturn($language);
+    $this->entity->method('getEntityTypeId')->willReturn('guest_pass');
+    $this->entity->method('id')->willReturn('1');
+    $this->entity->method('uuid')->willReturn('uuid-1');
+  }
+
+  private function mockAccount(int $id = 1): AccountInterface&MockObject {
+    $account = $this->createMock(AccountInterface::class);
+    $account->method('id')->willReturn($id);
+    return $account;
+  }
+
+  public function testViewAccess(): void {
+    $allowedAccount = $this->mockAccount();
+    $allowedAccount->method('hasPermission')->with('view guest passes')->willReturn(TRUE);
+
+    $result = $this->accessHandler->access($this->entity, 'view', $allowedAccount, TRUE);
+    $this->assertInstanceOf(AccessResultAllowed::class, $result);
+    $this->assertTrue($result->isAllowed());
+
+    $deniedAccount = $this->mockAccount(2);
+    $deniedAccount->method('hasPermission')->with('view guest passes')->willReturn(FALSE);
+
+    $result = $this->accessHandler->access($this->entity, 'view', $deniedAccount, TRUE);
+    $this->assertInstanceOf(AccessResultNeutral::class, $result);
+    $this->assertFalse($result->isAllowed());
+  }
+
+  public function testUpdateAccess(): void {
+    foreach (['approve guest passes', 'scan cards'] as $index => $perm) {
+      $account = $this->mockAccount($index + 1);
+      $account->method('hasPermission')->willReturnCallback(fn($p) => $p === $perm);
+
+      $result = $this->accessHandler->access($this->entity, 'update', $account, TRUE);
+      $this->assertTrue($result->isAllowed(), "Permission $perm should allow update access.");
     }
 
-    private function mockAccount(int $id = 1): AccountInterface&MockObject
-    {
-        $account = $this->createMock(AccountInterface::class);
-        $account->method('id')->willReturn($id);
-        return $account;
-    }
+    $deniedAccount = $this->mockAccount(99);
+    $deniedAccount->method('hasPermission')->willReturn(FALSE);
 
-    public function testViewAccess(): void
-    {
-        $allowedAccount = $this->mockAccount();
-        $allowedAccount->method('hasPermission')->with('view guest passes')->willReturn(true);
+    $result = $this->accessHandler->access($this->entity, 'update', $deniedAccount, TRUE);
+    $this->assertInstanceOf(AccessResultNeutral::class, $result);
+    $this->assertFalse($result->isAllowed());
+  }
 
-        $result = $this->accessHandler->access($this->entity, 'view', $allowedAccount, true);
-        $this->assertInstanceOf(AccessResultAllowed::class, $result);
-        $this->assertTrue($result->isAllowed());
+  public function testDeleteAccess(): void {
+    $allowedAccount = $this->mockAccount();
+    $allowedAccount->method('hasPermission')->with('approve guest passes')->willReturn(TRUE);
 
-        $deniedAccount = $this->mockAccount(2);
-        $deniedAccount->method('hasPermission')->with('view guest passes')->willReturn(false);
+    $result = $this->accessHandler->access($this->entity, 'delete', $allowedAccount, TRUE);
+    $this->assertTrue($result->isAllowed());
 
-        $result = $this->accessHandler->access($this->entity, 'view', $deniedAccount, true);
-        $this->assertInstanceOf(AccessResultNeutral::class, $result);
-        $this->assertFalse($result->isAllowed());
-    }
+    $deniedAccount = $this->mockAccount(2);
+    $deniedAccount->method('hasPermission')->with('approve guest passes')->willReturn(FALSE);
 
-    public function testUpdateAccess(): void
-    {
-        foreach (['approve guest passes', 'scan cards'] as $index => $perm) {
-            $account = $this->mockAccount($index + 1);
-            $account->method('hasPermission')->willReturnCallback(fn($p) => $p === $perm);
+    $result = $this->accessHandler->access($this->entity, 'delete', $deniedAccount, TRUE);
+    $this->assertInstanceOf(AccessResultNeutral::class, $result);
+    $this->assertFalse($result->isAllowed());
+  }
 
-            $result = $this->accessHandler->access($this->entity, 'update', $account, true);
-            $this->assertTrue($result->isAllowed(), "Permission $perm should allow update access.");
-        }
+  public function testUnsupportedOperationAccess(): void {
+    $account = $this->mockAccount();
+    $result = $this->accessHandler->access($this->entity, 'unknown_op', $account, TRUE);
+    $this->assertInstanceOf(AccessResultNeutral::class, $result);
+    $this->assertFalse($result->isAllowed());
+  }
 
-        $deniedAccount = $this->mockAccount(99);
-        $deniedAccount->method('hasPermission')->willReturn(false);
+  public function testCreateAccess(): void {
+    $account = $this->mockAccount();
+    $result = $this->accessHandler->createAccess(NULL, $account, [], TRUE);
+    $this->assertInstanceOf(AccessResultAllowed::class, $result);
+    $this->assertTrue($result->isAllowed());
+  }
 
-        $result = $this->accessHandler->access($this->entity, 'update', $deniedAccount, true);
-        $this->assertInstanceOf(AccessResultNeutral::class, $result);
-        $this->assertFalse($result->isAllowed());
-    }
-
-    public function testDeleteAccess(): void
-    {
-        $allowedAccount = $this->mockAccount();
-        $allowedAccount->method('hasPermission')->with('approve guest passes')->willReturn(true);
-
-        $result = $this->accessHandler->access($this->entity, 'delete', $allowedAccount, true);
-        $this->assertTrue($result->isAllowed());
-
-        $deniedAccount = $this->mockAccount(2);
-        $deniedAccount->method('hasPermission')->with('approve guest passes')->willReturn(false);
-
-        $result = $this->accessHandler->access($this->entity, 'delete', $deniedAccount, true);
-        $this->assertInstanceOf(AccessResultNeutral::class, $result);
-        $this->assertFalse($result->isAllowed());
-    }
-
-    public function testUnsupportedOperationAccess(): void
-    {
-        $account = $this->mockAccount();
-        $result = $this->accessHandler->access($this->entity, 'unknown_op', $account, true);
-        $this->assertInstanceOf(AccessResultNeutral::class, $result);
-        $this->assertFalse($result->isAllowed());
-    }
-
-    public function testCreateAccess(): void
-    {
-        $account = $this->mockAccount();
-        $result = $this->accessHandler->createAccess(null, $account, [], true);
-        $this->assertInstanceOf(AccessResultAllowed::class, $result);
-        $this->assertTrue($result->isAllowed());
-    }
 }

@@ -33,262 +33,259 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
  * @uses   \Drupal\esn_membership_manager\Config\MembershipSettings
  * @group esn_membership_manager
  */
-class AppleAuthControllerTest extends MembershipManagerTestCase
-{
-    private ApplicationStorage $applicationStorage;
-    private Connection $database;
-    private ClientInterface $httpClient;
-    private MessengerInterface $messenger;
-    private Session $session;
-    private Request $request;
-    private AppleAuthController $controller;
+class AppleAuthControllerTest extends MembershipManagerTestCase {
 
-    /**
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     * @throws Exception
-     */
-    protected function setUp(): void
-    {
-        parent::setUp();
+  private ApplicationStorage $applicationStorage;
+  private Connection $database;
+  private ClientInterface $httpClient;
+  private MessengerInterface $messenger;
+  private Session $session;
+  private Request $request;
+  private AppleAuthController $controller;
 
-        $this->applicationStorage = $this->createMock(ApplicationStorage::class);
-        $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-        $entityTypeManager->method('getStorage')->with('membership_application')->willReturn($this->applicationStorage);
+  /**
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   * @throws Exception
+   */
+  protected function setUp(): void {
+    parent::setUp();
 
-        $this->database = $this->createMock(Connection::class);
+    $this->applicationStorage = $this->createMock(ApplicationStorage::class);
+    $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $entityTypeManager->method('getStorage')->with('membership_application')->willReturn($this->applicationStorage);
 
-        $config = $this->createMock(ImmutableConfig::class);
-        $configFactory = $this->createMock(ConfigFactoryInterface::class);
-        $configFactory->method('get')->with('esn_membership_manager.settings')->willReturn($config);
+    $this->database = $this->createMock(Connection::class);
 
-        $settings = new Settings(['hash_salt' => 'test_salt']);
-        $cache = $this->createMock(CacheBackendInterface::class);
-        $this->httpClient = $this->createMock(ClientInterface::class);
-        $logger = $this->createMock(LoggerChannelInterface::class);
+    $config = $this->createMock(ImmutableConfig::class);
+    $configFactory = $this->createMock(ConfigFactoryInterface::class);
+    $configFactory->method('get')->with('esn_membership_manager.settings')->willReturn($config);
 
-        $this->messenger = $this->createMock(MessengerInterface::class);
+    $settings = new Settings(['hash_salt' => 'test_salt']);
+    $cache = $this->createMock(CacheBackendInterface::class);
+    $this->httpClient = $this->createMock(ClientInterface::class);
+    $logger = $this->createMock(LoggerChannelInterface::class);
 
-        $this->session = new Session(new MockArraySessionStorage());
-        $this->request = new Request();
-        $this->request->setSession($this->session);
+    $this->messenger = $this->createMock(MessengerInterface::class);
 
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $urlGenerator->method('generateFromRoute')->willReturnCallback(function ($route) {
-            return match ($route) {
-                'esn_membership_manager.dashboard' => '/memberships/dashboard',
-                'esn_membership_manager.apply' => '/memberships/apply',
-                'esn_membership_manager.apple_auth' => 'https://example.com/memberships/auth/apple',
-                'esn_membership_manager.about' => '/memberships/about',
-                default => '/unknown',
-            };
-        });
+    $this->session = new Session(new MockArraySessionStorage());
+    $this->request = new Request();
+    $this->request->setSession($this->session);
 
-        $this->container->set('entity_type.manager', $entityTypeManager);
-        $this->container->set('database', $this->database);
-        $this->container->set('config.factory', $configFactory);
-        $this->container->set('settings', $settings);
-        $this->container->set('cache.default', $cache);
-        $this->container->set('http_client', $this->httpClient);
-        $this->container->set('logger.factory', $this->getLoggerFactoryMock($logger));
-        $this->container->set('messenger', $this->messenger);
-        $this->container->set('url_generator', $urlGenerator);
+    $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
+    $urlGenerator->method('generateFromRoute')->willReturnCallback(function ($route) {
+      return match ($route) {
+        'esn_membership_manager.dashboard' => '/memberships/dashboard',
+        'esn_membership_manager.apply' => '/memberships/apply',
+        'esn_membership_manager.apple_auth' => 'https://example.com/memberships/auth/apple',
+        'esn_membership_manager.about' => '/memberships/about',
+        default => '/unknown',
+      };
+    });
 
-        $this->controller = new AppleAuthController(
-            $entityTypeManager,
-            $this->database,
-            $configFactory,
-            $settings,
-            $cache,
-            $this->httpClient,
-            $this->getLoggerFactoryMock($logger)
-        );
-        $this->controller->setMessenger($this->messenger);
-        $this->controller->setStringTranslation($this->container->get('string_translation'));
-    }
+    $this->container->set('entity_type.manager', $entityTypeManager);
+    $this->container->set('database', $this->database);
+    $this->container->set('config.factory', $configFactory);
+    $this->container->set('settings', $settings);
+    $this->container->set('cache.default', $cache);
+    $this->container->set('http_client', $this->httpClient);
+    $this->container->set('logger.factory', $this->getLoggerFactoryMock($logger));
+    $this->container->set('messenger', $this->messenger);
+    $this->container->set('url_generator', $urlGenerator);
 
-    /**
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     */
-    public function testCreate(): void
-    {
-        $controller = AppleAuthController::create($this->container);
-        $this->assertInstanceOf(AppleAuthController::class, $controller);
-    }
+    $this->controller = new AppleAuthController(
+      $entityTypeManager,
+      $this->database,
+      $configFactory,
+      $settings,
+      $cache,
+      $this->httpClient,
+      $this->getLoggerFactoryMock($logger),
+    );
+    $this->controller->setMessenger($this->messenger);
+    $this->controller->setStringTranslation($this->container->get('string_translation'));
+  }
 
-    /**
-     * @throws ReflectionException
-     * @throws PluginNotFoundException
-     * @throws InvalidPluginDefinitionException
-     */
-    public function testGetClientID(): void
-    {
-        $methodID = new ReflectionMethod($this->controller, 'getClientID');
-        $this->assertEquals('', $methodID->invoke($this->controller));
+  /**
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   */
+  public function testCreate(): void {
+    $controller = AppleAuthController::create($this->container);
+    $this->assertInstanceOf(AppleAuthController::class, $controller);
+  }
 
-        $config = $this->createMock(ImmutableConfig::class);
-        $config->method('get')->willReturnMap([
-            ['apple_auth_client_id', 'test_apple_client_id_123'],
-        ]);
-        $configFactory = $this->createMock(ConfigFactoryInterface::class);
-        $configFactory->method('get')->with('esn_membership_manager.settings')->willReturn($config);
+  /**
+   * @throws ReflectionException
+   * @throws PluginNotFoundException
+   * @throws InvalidPluginDefinitionException
+   */
+  public function testGetClientID(): void {
+    $methodID = new ReflectionMethod($this->controller, 'getClientID');
+    $this->assertEquals('', $methodID->invoke($this->controller));
 
-        $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-        $entityTypeManager->method('getStorage')->with('membership_application')->willReturn($this->applicationStorage);
+    $config = $this->createMock(ImmutableConfig::class);
+    $config->method('get')->willReturnMap([
+      ['apple_auth_client_id', 'test_apple_client_id_123'],
+    ]);
+    $configFactory = $this->createMock(ConfigFactoryInterface::class);
+    $configFactory->method('get')->with('esn_membership_manager.settings')->willReturn($config);
 
-        $controller = new AppleAuthController(
-            $entityTypeManager,
-            $this->database,
-            $configFactory,
-            new Settings(['hash_salt' => 'test_salt']),
-            $this->createMock(CacheBackendInterface::class),
-            $this->httpClient,
-            $this->getLoggerFactoryMock()
-        );
+    $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $entityTypeManager->method('getStorage')->with('membership_application')->willReturn($this->applicationStorage);
 
-        $this->assertEquals('test_apple_client_id_123', $methodID->invoke($controller));
-    }
+    $controller = new AppleAuthController(
+      $entityTypeManager,
+      $this->database,
+      $configFactory,
+      new Settings(['hash_salt' => 'test_salt']),
+      $this->createMock(CacheBackendInterface::class),
+      $this->httpClient,
+      $this->getLoggerFactoryMock(),
+    );
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testGetRedirectURI(): void
-    {
-        $method = new ReflectionMethod($this->controller, 'getRedirectURI');
-        $result = $method->invoke($this->controller, $this->request);
-        $this->assertEquals('https://example.com/memberships/auth/apple', $result);
-    }
+    $this->assertEquals('test_apple_client_id_123', $methodID->invoke($controller));
+  }
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testLoginSuccessWhenApplicationExists(): void
-    {
-        $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(1);
+  /**
+   * @throws ReflectionException
+   */
+  public function testGetRedirectURI(): void {
+    $method = new ReflectionMethod($this->controller, 'getRedirectURI');
+    $result = $method->invoke($this->controller, $this->request);
+    $this->assertEquals('https://example.com/memberships/auth/apple', $result);
+  }
 
-        $payload = ['email' => self::TEST_EMAIL];
-        $stateData = ['type' => 'login'];
+  /**
+   * @throws ReflectionException
+   */
+  public function testLoginSuccessWhenApplicationExists(): void {
+    $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(1);
 
-        $method = new ReflectionMethod($this->controller, 'onAppleAuthSuccess');
-        /** @var RedirectResponse $response */
-        $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
+    $payload = ['email' => self::TEST_EMAIL];
+    $stateData = ['type' => 'login'];
 
-        $this->assertEquals('/memberships/dashboard', $response->getTargetUrl());
-        $this->assertEquals(self::TEST_EMAIL, $this->session->get('login_verified_email'));
-        $this->assertEquals(['auth_success' => true, 'email' => self::TEST_EMAIL], $this->session->get('login_email_authentication_data'));
-    }
+    $method = new ReflectionMethod($this->controller, 'onAppleAuthSuccess');
+    /** @var RedirectResponse $response */
+    $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testLoginFailsWhenApplicationDoesNotExist(): void
-    {
-        $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(0);
-        $this->messenger->expects($this->once())->method('addError');
+    $this->assertEquals('/memberships/dashboard', $response->getTargetUrl());
+    $this->assertEquals(self::TEST_EMAIL, $this->session->get('login_verified_email'));
+    $this->assertEquals(
+      ['auth_success' => TRUE, 'email' => self::TEST_EMAIL],
+      $this->session->get('login_email_authentication_data')
+    );
+  }
 
-        $payload = ['email' => self::TEST_EMAIL];
-        $stateData = ['type' => 'login'];
+  /**
+   * @throws ReflectionException
+   */
+  public function testLoginFailsWhenApplicationDoesNotExist(): void {
+    $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(0);
+    $this->messenger->expects($this->once())->method('addError');
 
-        $method = new ReflectionMethod($this->controller, 'onAppleAuthSuccess');
-        /** @var RedirectResponse $response */
-        $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
+    $payload = ['email' => self::TEST_EMAIL];
+    $stateData = ['type' => 'login'];
 
-        $this->assertEquals('/memberships/apply', $response->getTargetUrl());
-        $this->assertNull($this->session->get('login_verified_email'));
-    }
+    $method = new ReflectionMethod($this->controller, 'onAppleAuthSuccess');
+    /** @var RedirectResponse $response */
+    $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testRegisterFailsWhenApplicationAlreadyExists(): void
-    {
-        $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(1);
-        $this->messenger->expects($this->once())->method('addError');
+    $this->assertEquals('/memberships/apply', $response->getTargetUrl());
+    $this->assertNull($this->session->get('login_verified_email'));
+  }
 
-        $payload = ['email' => self::TEST_EMAIL];
-        $stateData = ['type' => 'register'];
+  /**
+   * @throws ReflectionException
+   */
+  public function testRegisterFailsWhenApplicationAlreadyExists(): void {
+    $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(1);
+    $this->messenger->expects($this->once())->method('addError');
 
-        $method = new ReflectionMethod($this->controller, 'onAppleAuthSuccess');
-        /** @var RedirectResponse $response */
-        $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
+    $payload = ['email' => self::TEST_EMAIL];
+    $stateData = ['type' => 'register'];
 
-        $this->assertEquals('/memberships/dashboard', $response->getTargetUrl());
-    }
+    $method = new ReflectionMethod($this->controller, 'onAppleAuthSuccess');
+    /** @var RedirectResponse $response */
+    $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testRegisterSuccessCreatesInProgressApplicationAndPrefillsData(): void
-    {
-        $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(0);
+    $this->assertEquals('/memberships/dashboard', $response->getTargetUrl());
+  }
 
-        $mergeQuery = $this->createMock(Merge::class);
-        $mergeQuery->method('key')->willReturnSelf();
-        $mergeQuery->method('fields')->willReturnSelf();
-        $mergeQuery->expects($this->once())->method('execute');
+  /**
+   * @throws ReflectionException
+   */
+  public function testRegisterSuccessCreatesInProgressApplicationAndPrefillsData(): void {
+    $this->applicationStorage->method('countByEmail')->with(self::TEST_EMAIL)->willReturn(0);
 
-        $this->database->method('merge')
-            ->with('esn_membership_manager_in_progress_applications')
-            ->willReturn($mergeQuery);
+    $mergeQuery = $this->createMock(Merge::class);
+    $mergeQuery->method('key')->willReturnSelf();
+    $mergeQuery->method('fields')->willReturnSelf();
+    $mergeQuery->expects($this->once())->method('execute');
 
-        $this->messenger->expects($this->once())->method('addStatus');
+    $this->database->method('merge')
+      ->with('esn_membership_manager_in_progress_applications')
+      ->willReturn($mergeQuery);
 
-        $payload = [
-            'email' => self::TEST_EMAIL,
-            'given_name' => 'John',
-            'family_name' => 'Doe',
-        ];
-        $stateData = ['type' => 'register'];
+    $this->messenger->expects($this->once())->method('addStatus');
 
-        $method = new ReflectionMethod($this->controller, 'onAppleAuthSuccess');
-        /** @var RedirectResponse $response */
-        $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
+    $payload = [
+      'email' => self::TEST_EMAIL,
+      'given_name' => 'John',
+      'family_name' => 'Doe',
+    ];
+    $stateData = ['type' => 'register'];
 
-        $this->assertEquals('/memberships/apply', $response->getTargetUrl());
-        $this->assertEquals(self::TEST_EMAIL, $this->session->get('register_verified_email'));
-        $this->assertEquals(['auth_success' => true, 'email' => self::TEST_EMAIL], $this->session->get('register_email_authentication_data'));
+    $method = new ReflectionMethod($this->controller, 'onAppleAuthSuccess');
+    /** @var RedirectResponse $response */
+    $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
 
-        $savedData = $this->session->get('application_form_saved_data');
-        $this->assertEquals(self::TEST_EMAIL, $savedData['email']);
-    }
+    $this->assertEquals('/memberships/apply', $response->getTargetUrl());
+    $this->assertEquals(self::TEST_EMAIL, $this->session->get('register_verified_email'));
+    $this->assertEquals(
+      ['auth_success' => TRUE, 'email' => self::TEST_EMAIL],
+      $this->session->get('register_email_authentication_data'),
+    );
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testOnAppleAuthSuccessWithUnknownTypeRedirectsToAbout(): void
-    {
-        $this->messenger->expects($this->once())->method('addError');
+    $savedData = $this->session->get('application_form_saved_data');
+    $this->assertEquals(self::TEST_EMAIL, $savedData['email']);
+  }
 
-        $payload = ['email' => self::TEST_EMAIL];
-        $stateData = ['type' => 'unknown'];
+  /**
+   * @throws ReflectionException
+   */
+  public function testOnAppleAuthSuccessWithUnknownTypeRedirectsToAbout(): void {
+    $this->messenger->expects($this->once())->method('addError');
 
-        $method = new ReflectionMethod($this->controller, 'onAppleAuthSuccess');
-        /** @var RedirectResponse $response */
-        $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
+    $payload = ['email' => self::TEST_EMAIL];
+    $stateData = ['type' => 'unknown'];
 
-        $this->assertEquals('/memberships/about', $response->getTargetUrl());
-    }
+    $method = new ReflectionMethod($this->controller, 'onAppleAuthSuccess');
+    /** @var RedirectResponse $response */
+    $response = $method->invoke($this->controller, self::TEST_EMAIL, $payload, $stateData, $this->request);
 
-    /**
-     * @throws ReflectionException
-     */
-    public function testAuthFailureRedirectsBasedOnState(): void
-    {
-        $this->messenger->expects($this->exactly(3))->method('addError');
+    $this->assertEquals('/memberships/about', $response->getTargetUrl());
+  }
 
-        $method = new ReflectionMethod($this->controller, 'onAppleAuthFailure');
+  /**
+   * @throws ReflectionException
+   */
+  public function testAuthFailureRedirectsBasedOnState(): void {
+    $this->messenger->expects($this->exactly(3))->method('addError');
 
-        /** @var RedirectResponse $loginFailResponse */
-        $loginFailResponse = $method->invoke($this->controller, 'Error message', ['type' => 'login'], $this->request);
-        $this->assertEquals('/memberships/dashboard', $loginFailResponse->getTargetUrl());
+    $method = new ReflectionMethod($this->controller, 'onAppleAuthFailure');
 
-        /** @var RedirectResponse $regFailResponse */
-        $regFailResponse = $method->invoke($this->controller, 'Error message', ['type' => 'register'], $this->request);
-        $this->assertEquals('/memberships/apply', $regFailResponse->getTargetUrl());
+    /** @var RedirectResponse $loginFailResponse */
+    $loginFailResponse = $method->invoke($this->controller, 'Error message', ['type' => 'login'], $this->request);
+    $this->assertEquals('/memberships/dashboard', $loginFailResponse->getTargetUrl());
 
-        /** @var RedirectResponse $defaultFailResponse */
-        $defaultFailResponse = $method->invoke($this->controller, 'Error message', null, $this->request);
-        $this->assertEquals('/memberships/dashboard', $defaultFailResponse->getTargetUrl());
-    }
+    /** @var RedirectResponse $regFailResponse */
+    $regFailResponse = $method->invoke($this->controller, 'Error message', ['type' => 'register'], $this->request);
+    $this->assertEquals('/memberships/apply', $regFailResponse->getTargetUrl());
+
+    /** @var RedirectResponse $defaultFailResponse */
+    $defaultFailResponse = $method->invoke($this->controller, 'Error message', NULL, $this->request);
+    $this->assertEquals('/memberships/dashboard', $defaultFailResponse->getTargetUrl());
+  }
+
 }

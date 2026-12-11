@@ -4,44 +4,42 @@ namespace Drupal\esn_membership_manager\Mail;
 
 use Drupal\omnia\Mail\EmailInterface;
 
-class RejectionEmail extends MembershipEmailBase implements EmailInterface
-{
-    private string $name;
-    private ?array $reasons;
+class RejectionEmail extends MembershipEmailBase implements EmailInterface {
 
-    public function __construct(
-        string $name,
-        ?array $reasons = null,
-    )
-    {
-        $this->name = $name;
-        $this->reasons = $reasons;
-    }
+  private string $name;
 
-    /**
-     * {@inheritDoc}
-     */
-    public static function getKey(): string
-    {
-        return 'emm_rejection';
-    }
+  private ?array $reasons;
 
-    /**
-     * {@inheritDoc}
-     */
-    public function getSubject(): string
-    {
-        return "Application Rejected";
-    }
+  public function __construct(
+    string $name,
+    ?array $reasons = NULL,
+  ) {
+    $this->name = $name;
+    $this->reasons = $reasons;
+  }
 
-    /**
-     * {@inheritDoc}
-     */
-    public function getVariables(): array
-    {
-        return array_merge(parent::getVariables(), [
-            'name' => $this->name ?? '',
-            'reasons' => $this->reasons ?? [],
-        ]);
-    }
+  /**
+   * {@inheritDoc}
+   */
+  public static function getKey(): string {
+    return 'emm_rejection';
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function getSubject(): string {
+    return "Application Rejected";
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function getVariables(): array {
+    return array_merge(parent::getVariables(), [
+      'name' => $this->name ?? '',
+      'reasons' => $this->reasons ?? [],
+    ]);
+  }
+
 }

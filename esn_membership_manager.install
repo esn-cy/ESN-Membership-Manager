@@ -16,269 +16,273 @@ use Drupal\esn_membership_manager\Entity\Application\ApplicationStorage;
  * @throws InvalidPluginDefinitionException
  * @throws Exception
  */
-function esn_membership_manager_install(): void
-{
-    /** @var FileSystemInterface $fileSystem */
-    $fileSystem = Drupal::service('file_system');
+function esn_membership_manager_install(): void {
+  /** @var FileSystemInterface $fileSystem */
+  $fileSystem = Drupal::service('file_system');
 
-    $directory = DRUPAL_ROOT . '/../../private/esn_membership_manager_storage';
+  $directory = DRUPAL_ROOT . '/../../private/esn_membership_manager_storage';
 
-    if (!$fileSystem->prepareDirectory($directory, FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS)) {
-        Drupal::logger('esn_membership_manager')->error('Failed to create or prepare directory: @dir', ['@dir' => $directory]);
-        return;
-    }
+  if (!$fileSystem->prepareDirectory(
+    $directory,
+    FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS,
+  )) {
+    Drupal::logger('esn_membership_manager')->error(
+      'Failed to create or prepare directory: @dir',
+      ['@dir' => $directory],
+    );
+    return;
+  }
 
-    $htaccessPath = $directory . '/.htaccess';
-    if (!file_exists($htaccessPath)) {
-        $content = "Order deny,allow\nDeny from all\n";
-        $content .= "<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n";
-        file_put_contents($htaccessPath, $content);
-    }
+  $htaccessPath = $directory . '/.htaccess';
+  if (!file_exists($htaccessPath)) {
+    $content = "Order deny,allow\nDeny from all\n";
+    $content .= "<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n";
+    file_put_contents($htaccessPath, $content);
+  }
 
-    $scopeStorage = Drupal::entityTypeManager()->getStorage('oauth2_scope');
-    $scopeName = 'esn_scanner';
-    $scope = $scopeStorage->load($scopeName);
+  $scopeStorage = Drupal::entityTypeManager()->getStorage('oauth2_scope');
+  $scopeName = 'esn_scanner';
+  $scope = $scopeStorage->load($scopeName);
 
-    if (!$scope) {
-        $scopeStorage->create([
-            'name' => $scopeName,
-            'description' => 'Grants permissions for the ESN Membership Scanner App',
-            'granularity_id' => 'role',
-            'granularity_configuration' => [
-                'role' => 'esn_membership_manager_admin'
-            ],
-            'grant_types' => [
-                'authorization_code' => ['status' => TRUE, 'description' => ''],
-                'refresh_token' => ['status' => TRUE, 'description' => ''],
-            ]
-        ])->save();
-    }
+  if (!$scope) {
+    $scopeStorage->create([
+      'name' => $scopeName,
+      'description' => 'Grants permissions for the ESN Membership Scanner App',
+      'granularity_id' => 'role',
+      'granularity_configuration' => [
+        'role' => 'esn_membership_manager_admin',
+      ],
+      'grant_types' => [
+        'authorization_code' => ['status' => TRUE, 'description' => ''],
+        'refresh_token' => ['status' => TRUE, 'description' => ''],
+      ],
+    ])->save();
+  }
 }
 
 /**
  * Implements hook_schema().
  */
-function esn_membership_manager_schema(): array
-{
-    $schema['esn_membership_manager_cards'] = [
-        'description' => 'Stores ESNcard numbers for distribution.',
-        'fields' => [
-            'id' => [
-                'description' => 'Primary Key: Unique ESNcard ID.',
-                'type' => 'serial',
-                'unsigned' => TRUE,
-                'not null' => TRUE,
-            ],
-            'number' => [
-                'description' => 'The ESNcard number.',
-                'type' => 'varchar',
-                'length' => 20,
-                'not null' => TRUE,
-            ],
-            'assigned' => [
-                'description' => 'Indicates whether the card is assigned or not.',
-                'type' => 'int',
-                'size' => 'tiny',
-                'not null' => TRUE,
-                'default' => 0,
-            ]
-        ],
-        'primary key' => ['id'],
-        'unique keys' => [
-            'number' => ['number'],
-        ],
-    ];
+function esn_membership_manager_schema(): array {
+  $schema['esn_membership_manager_cards'] = [
+    'description' => 'Stores ESNcard numbers for distribution.',
+    'fields' => [
+      'id' => [
+        'description' => 'Primary Key: Unique ESNcard ID.',
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+      'number' => [
+        'description' => 'The ESNcard number.',
+        'type' => 'varchar',
+        'length' => 20,
+        'not null' => TRUE,
+      ],
+      'assigned' => [
+        'description' => 'Indicates whether the card is assigned or not.',
+        'type' => 'int',
+        'size' => 'tiny',
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'number' => ['number'],
+    ],
+  ];
 
-    $schema['esn_membership_manager_in_progress_applications'] = [
-        'description' => 'Stores in progress applications.',
-        'fields' => [
-            'id' => [
-                'description' => 'Primary Key: Unique in progress application ID.',
-                'type' => 'serial',
-                'not null' => TRUE,
-            ],
-            'email' => [
-                'description' => 'The verified email used in this application.',
-                'type' => 'varchar',
-                'length' => 255,
-                'not null' => TRUE,
-            ],
-            'id_name' => [
-                'description' => 'The name as verified from the ID verification provider.',
-                'type' => 'varchar',
-                'length' => 255,
-            ],
-            'id_surname' => [
-                'description' => 'The surname as verified from the ID verification provider.',
-                'type' => 'varchar',
-                'length' => 255,
-            ],
-            'id_nationality' => [
-                'description' => 'The nationality as verified from the ID verification provider.',
-                'type' => 'varchar',
-                'length' => 128,
-            ],
-            'id_dob' => [
-                'description' => 'The date of birth as verified from the ID verification provider.',
-                'type' => 'varchar',
-                'length' => 20,
-            ],
-            'didit_session_id' => [
-                'description' => 'The session ID provided by Didit.',
-                'type' => 'varchar',
-                'length' => 255,
-            ],
-            'didit_session_token' => [
-                'description' => 'The session token that is used in the Didit verification URL.',
-                'type' => 'varchar',
-                'length' => 255,
-            ],
-            'didit_status' => [
-                'description' => 'The verification status of the Didit session.',
-                'type' => 'varchar',
-                'length' => 128,
-            ],
-            'status_name' => [
-                'description' => 'The name as returned from the status verification provider.',
-                'type' => 'varchar',
-                'length' => 255,
-            ],
-            'status_surname' => [
-                'description' => 'The surname as returned from the status verification provider.',
-                'type' => 'varchar',
-                'length' => 255,
-            ],
-            'status_mobility' => [
-                'description' => 'The mobility status as verified on the status verification provider.',
-                'type' => 'varchar',
-                'length' => 64,
-            ],
-            'status_host_institution' => [
-                'description' => 'The host institution as verified on the status verification provider.',
-                'type' => 'varchar',
-                'length' => 255,
-            ],
-            'esn_token' => [
-                'description' => 'The token used for verification for the ESN Accounts session.',
-                'type' => 'varchar',
-                'length' => 128,
-            ],
-            'esn_status' => [
-                'description' => 'The verification status of the ESN Accounts session.',
-                'type' => 'varchar',
-                'length' => 128,
-            ],
-            'date_created' => [
-                'description' => 'Timestamp when the session creation occurred.',
-                'type' => 'varchar',
-                'length' => 64,
-                'not null' => TRUE,
-            ],
-        ],
-        'primary key' => ['id'],
-        'unique keys' => [
-            'email' => ['email'],
-            'didit_session_id' => ['didit_session_id'],
-            'didit_session_token' => ['didit_session_token'],
-            'esn_token' => ['esn_token'],
-        ],
-    ];
+  $schema['esn_membership_manager_in_progress_applications'] = [
+    'description' => 'Stores in progress applications.',
+    'fields' => [
+      'id' => [
+        'description' => 'Primary Key: Unique in progress application ID.',
+        'type' => 'serial',
+        'not null' => TRUE,
+      ],
+      'email' => [
+        'description' => 'The verified email used in this application.',
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+      ],
+      'id_name' => [
+        'description' => 'The name as verified from the ID verification provider.',
+        'type' => 'varchar',
+        'length' => 255,
+      ],
+      'id_surname' => [
+        'description' => 'The surname as verified from the ID verification provider.',
+        'type' => 'varchar',
+        'length' => 255,
+      ],
+      'id_nationality' => [
+        'description' => 'The nationality as verified from the ID verification provider.',
+        'type' => 'varchar',
+        'length' => 128,
+      ],
+      'id_dob' => [
+        'description' => 'The date of birth as verified from the ID verification provider.',
+        'type' => 'varchar',
+        'length' => 20,
+      ],
+      'didit_session_id' => [
+        'description' => 'The session ID provided by Didit.',
+        'type' => 'varchar',
+        'length' => 255,
+      ],
+      'didit_session_token' => [
+        'description' => 'The session token that is used in the Didit verification URL.',
+        'type' => 'varchar',
+        'length' => 255,
+      ],
+      'didit_status' => [
+        'description' => 'The verification status of the Didit session.',
+        'type' => 'varchar',
+        'length' => 128,
+      ],
+      'status_name' => [
+        'description' => 'The name as returned from the status verification provider.',
+        'type' => 'varchar',
+        'length' => 255,
+      ],
+      'status_surname' => [
+        'description' => 'The surname as returned from the status verification provider.',
+        'type' => 'varchar',
+        'length' => 255,
+      ],
+      'status_mobility' => [
+        'description' => 'The mobility status as verified on the status verification provider.',
+        'type' => 'varchar',
+        'length' => 64,
+      ],
+      'status_host_institution' => [
+        'description' => 'The host institution as verified on the status verification provider.',
+        'type' => 'varchar',
+        'length' => 255,
+      ],
+      'esn_token' => [
+        'description' => 'The token used for verification for the ESN Accounts session.',
+        'type' => 'varchar',
+        'length' => 128,
+      ],
+      'esn_status' => [
+        'description' => 'The verification status of the ESN Accounts session.',
+        'type' => 'varchar',
+        'length' => 128,
+      ],
+      'date_created' => [
+        'description' => 'Timestamp when the session creation occurred.',
+        'type' => 'varchar',
+        'length' => 64,
+        'not null' => TRUE,
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'email' => ['email'],
+      'didit_session_id' => ['didit_session_id'],
+      'didit_session_token' => ['didit_session_token'],
+      'esn_token' => ['esn_token'],
+    ],
+  ];
 
-    $schema['esn_membership_manager_authentication'] = [
-        'description' => 'Stores authentication tokens for application emails.',
-        'fields' => [
-            'id' => [
-                'description' => 'Primary Key: Unique authentication code ID.',
-                'type' => 'serial',
-                'unsigned' => TRUE,
-                'not null' => TRUE,
-            ],
-            'email' => [
-                'description' => 'The email address requesting access.',
-                'type' => 'varchar',
-                'length' => 255,
-                'not null' => TRUE,
-            ],
-            'code' => [
-                'description' => 'The 8 digit verification code.',
-                'type' => 'varchar',
-                'length' => 8,
-                'not null' => TRUE,
-            ],
-            'type' => [
-                'description' => 'The type of authentication requested.',
-                'type' => 'varchar',
-                'length' => 24,
-                'not null' => TRUE,
-            ],
-            'expires_at' => [
-                'description' => 'Unix timestamp when the token expires.',
-                'type' => 'int',
-                'not null' => TRUE,
-            ],
-        ],
-        'primary key' => ['id'],
-        'unique keys' => [
-            'unique_code' => ['code'],
-            'email_type' => ['email', 'type']
-        ],
-    ];
+  $schema['esn_membership_manager_authentication'] = [
+    'description' => 'Stores authentication tokens for application emails.',
+    'fields' => [
+      'id' => [
+        'description' => 'Primary Key: Unique authentication code ID.',
+        'type' => 'serial',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+      'email' => [
+        'description' => 'The email address requesting access.',
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+      ],
+      'code' => [
+        'description' => 'The 8 digit verification code.',
+        'type' => 'varchar',
+        'length' => 8,
+        'not null' => TRUE,
+      ],
+      'type' => [
+        'description' => 'The type of authentication requested.',
+        'type' => 'varchar',
+        'length' => 24,
+        'not null' => TRUE,
+      ],
+      'expires_at' => [
+        'description' => 'Unix timestamp when the token expires.',
+        'type' => 'int',
+        'not null' => TRUE,
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'unique_code' => ['code'],
+      'email_type' => ['email', 'type'],
+    ],
+  ];
 
-    $schema['esn_membership_manager_apple_wallet_registrations'] = [
-        'description' => 'Stores Apple Wallet device registrations for push updates.',
-        'fields' => [
-            'id' => [
-                'description' => 'Primary Key: Unique registration ID.',
-                'type' => 'serial',
-                'not null' => TRUE,
-            ],
-            'application_id' => [
-                'description' => 'Referrer Application ID.',
-                'type' => 'int',
-                'unsigned' => TRUE,
-                'not null' => TRUE,
-            ],
-            'device_library_identifier' => [
-                'description' => 'The unique identifier for the user device.',
-                'type' => 'varchar',
-                'length' => 255,
-                'not null' => TRUE,
-            ],
-            'pass_type_identifier' => [
-                'description' => 'The pass type identifier.',
-                'type' => 'varchar',
-                'length' => 255,
-                'not null' => TRUE,
-            ],
-            'serial_number' => [
-                'description' => 'The unique serial number of the specific pass.',
-                'type' => 'varchar',
-                'length' => 255,
-                'not null' => TRUE,
-            ],
-            'push_token' => [
-                'description' => 'The APNs push token used to notify the device of updates.',
-                'type' => 'varchar',
-                'length' => 255,
-                'not null' => TRUE,
-            ],
-            'date_created' => [
-                'description' => 'Timestamp when the registration occurred.',
-                'type' => 'varchar',
-                'length' => 64,
-                'not null' => TRUE,
-            ],
-        ],
-        'primary key' => ['id'],
-        'unique keys' => [
-            'device_serial' => ['device_library_identifier', 'serial_number'],
-        ],
-        'indexes' => [
-            'serial_number' => ['serial_number'],
-        ],
-    ];
+  $schema['esn_membership_manager_apple_wallet_registrations'] = [
+    'description' => 'Stores Apple Wallet device registrations for push updates.',
+    'fields' => [
+      'id' => [
+        'description' => 'Primary Key: Unique registration ID.',
+        'type' => 'serial',
+        'not null' => TRUE,
+      ],
+      'application_id' => [
+        'description' => 'Referrer Application ID.',
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+      ],
+      'device_library_identifier' => [
+        'description' => 'The unique identifier for the user device.',
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+      ],
+      'pass_type_identifier' => [
+        'description' => 'The pass type identifier.',
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+      ],
+      'serial_number' => [
+        'description' => 'The unique serial number of the specific pass.',
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+      ],
+      'push_token' => [
+        'description' => 'The APNs push token used to notify the device of updates.',
+        'type' => 'varchar',
+        'length' => 255,
+        'not null' => TRUE,
+      ],
+      'date_created' => [
+        'description' => 'Timestamp when the registration occurred.',
+        'type' => 'varchar',
+        'length' => 64,
+        'not null' => TRUE,
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'device_serial' => ['device_library_identifier', 'serial_number'],
+    ],
+    'indexes' => [
+      'serial_number' => ['serial_number'],
+    ],
+  ];
 
-    return $schema;
+  return $schema;
 }
 
 /**
@@ -286,94 +290,110 @@ function esn_membership_manager_schema(): array
  * @throws PluginNotFoundException
  * @throws Exception
  */
-function esn_membership_manager_update_3001(&$sandbox): ?TranslatableMarkup
-{
-    $database = Drupal::database();
-    $entityTypeManager = Drupal::entityTypeManager();
-    $updateManager = Drupal::entityDefinitionUpdateManager();
+function esn_membership_manager_update_3001(&$sandbox): ?TranslatableMarkup {
+  $database = Drupal::database();
+  $entityTypeManager = Drupal::entityTypeManager();
+  $updateManager = Drupal::entityDefinitionUpdateManager();
 
-    if (!isset($sandbox['total'])) {
-        $sandbox['total'] = (int)$database->query('SELECT COUNT(id) FROM {esn_membership_manager_applications}')->fetchField();
-        $sandbox['current'] = 0;
+  if (!isset($sandbox['total'])) {
+    $sandbox['total'] = (int) $database->query(
+      'SELECT COUNT(id) FROM {esn_membership_manager_applications}',
+    )->fetchField();
+    $sandbox['current'] = 0;
 
-        if (!$updateManager->getEntityType('membership_application')) {
-            $updateManager->installEntityType($entityTypeManager->getDefinition('membership_application'));
-        }
-
-        if ($sandbox['total'] === 0) {
-            $sandbox['#finished'] = 1;
-            return t('No records to migrate.');
-        }
+    if (!$updateManager->getEntityType('membership_application')) {
+      $updateManager->installEntityType($entityTypeManager->getDefinition('membership_application'));
     }
 
-    /** @var ApplicationStorage $storage */
-    $storage = $entityTypeManager->getStorage('membership_application');
-
-    $query = $database->select('esn_membership_manager_applications', 'a')
-        ->fields('a')
-        ->range($sandbox['current'], 50)
-        ->orderBy('id');
-
-    $results = $query->execute()->fetchAll();
-
-    foreach ($results as $row) {
-        $storage->create()
-            ->set('id', $row->id)
-            ->setValue(ApplicationField::Name, $row->name)
-            ->setValue(ApplicationField::Surname, $row->surname)
-            ->setValue(ApplicationField::Email, $row->email)
-            ->setValue(ApplicationField::Nationality, $row->nationality)
-            ->setValue(ApplicationField::DateOfBirth, $row->dob)
-            ->setValue(ApplicationField::MobilityStatus, $row->mobility_status)
-            ->setValue(ApplicationField::Section, $row->section)
-            ->setValue(ApplicationField::HostInstitution, $row->host_institution)
-            ->setValue(ApplicationField::StatusProofFileID, $row->proof_fid)
-            ->setValue(ApplicationField::IdentityDocumentFileID, $row->id_document_fid)
-            ->setValue(ApplicationField::FacePhotoFileID, $row->face_photo_fid)
-            ->setValue(ApplicationField::HasVerifiedEmail, $row->verified_email)
-            ->setValue(ApplicationField::HasVerifiedID, $row->verified_id)
-            ->setValue(ApplicationField::HasVerifiedStatus, $row->verified_status)
-            ->setValue(ApplicationField::HasESNcard, $row->esncard)
-            ->setValue(ApplicationField::PassToken, $row->pass_token)
-            ->setValue(ApplicationField::ESNcardNumber, $row->esncard_number)
-            ->setValue(ApplicationField::PaymentLink, $row->payment_link)
-            ->setValue(ApplicationField::PaymentLinkID, $row->payment_link_id)
-            ->setValue(ApplicationField::ApprovalStatus, $row->approval_status)
-            ->setValue(ApplicationField::DateCreated, $row->date_created ? (new DrupalDateTime($row->date_created))->format('Y-m-d\TH:i:s') : null)
-            ->setValue(ApplicationField::DateApproved, $row->date_approved ? (new DrupalDateTime($row->date_approved))->format('Y-m-d\TH:i:s') : null)
-            ->setValue(ApplicationField::DatePaid, $row->date_paid ? (new DrupalDateTime($row->date_paid))->format('Y-m-d\TH:i:s') : null)
-            ->setValue(ApplicationField::DateLastScanned, $row->date_last_scanned ? (new DrupalDateTime($row->date_last_scanned))->format('Y-m-d\TH:i:s') : null)
-            ->setValue(ApplicationField::DateLastModified, $row->date_last_modified ? (new DrupalDateTime($row->date_last_modified))->format('Y-m-d\TH:i:s') : null)
-            ->enforceIsNew()
-            ->save();
-
-        $sandbox['current']++;
+    if ($sandbox['total'] === 0) {
+      $sandbox['#finished'] = 1;
+      return t('No records to migrate.');
     }
+  }
 
-    if ($sandbox['total'] > 0) {
-        $sandbox['#finished'] = $sandbox['current'] / $sandbox['total'];
-    } else {
-        $sandbox['#finished'] = 1;
-    }
+  /** @var ApplicationStorage $storage */
+  $storage = $entityTypeManager->getStorage('membership_application');
 
-    if ($sandbox['#finished'] >= 1) {
-        return t("Successfully migrated all {$sandbox['total']} applications to the new entity format.");
-    }
+  $query = $database->select('esn_membership_manager_applications', 'a')
+    ->fields('a')
+    ->range($sandbox['current'], 50)
+    ->orderBy('id');
 
-    return null;
+  $results = $query->execute()->fetchAll();
+
+  foreach ($results as $row) {
+    $storage->create()
+      ->set('id', $row->id)
+      ->setValue(ApplicationField::Name, $row->name)
+      ->setValue(ApplicationField::Surname, $row->surname)
+      ->setValue(ApplicationField::Email, $row->email)
+      ->setValue(ApplicationField::Nationality, $row->nationality)
+      ->setValue(ApplicationField::DateOfBirth, $row->dob)
+      ->setValue(ApplicationField::MobilityStatus, $row->mobility_status)
+      ->setValue(ApplicationField::Section, $row->section)
+      ->setValue(ApplicationField::HostInstitution, $row->host_institution)
+      ->setValue(ApplicationField::StatusProofFileID, $row->proof_fid)
+      ->setValue(ApplicationField::IdentityDocumentFileID, $row->id_document_fid)
+      ->setValue(ApplicationField::FacePhotoFileID, $row->face_photo_fid)
+      ->setValue(ApplicationField::HasVerifiedEmail, $row->verified_email)
+      ->setValue(ApplicationField::HasVerifiedID, $row->verified_id)
+      ->setValue(ApplicationField::HasVerifiedStatus, $row->verified_status)
+      ->setValue(ApplicationField::HasESNcard, $row->esncard)
+      ->setValue(ApplicationField::PassToken, $row->pass_token)
+      ->setValue(ApplicationField::ESNcardNumber, $row->esncard_number)
+      ->setValue(ApplicationField::PaymentLink, $row->payment_link)
+      ->setValue(ApplicationField::PaymentLinkID, $row->payment_link_id)
+      ->setValue(ApplicationField::ApprovalStatus, $row->approval_status)
+      ->setValue(
+        ApplicationField::DateCreated,
+        $row->date_created ? (new DrupalDateTime($row->date_created))->format('Y-m-d\TH:i:s') : NULL,
+      )
+      ->setValue(
+        ApplicationField::DateApproved,
+        $row->date_approved ? (new DrupalDateTime($row->date_approved))->format('Y-m-d\TH:i:s') : NULL,
+      )
+      ->setValue(
+        ApplicationField::DatePaid,
+        $row->date_paid ? (new DrupalDateTime($row->date_paid))->format('Y-m-d\TH:i:s') : NULL,
+      )
+      ->setValue(
+        ApplicationField::DateLastScanned,
+        $row->date_last_scanned ? (new DrupalDateTime($row->date_last_scanned))->format('Y-m-d\TH:i:s') : NULL,
+      )
+      ->setValue(
+        ApplicationField::DateLastModified,
+        $row->date_last_modified ? (new DrupalDateTime($row->date_last_modified))->format('Y-m-d\TH:i:s') : NULL,
+      )
+      ->enforceIsNew()
+      ->save();
+
+    $sandbox['current']++;
+  }
+
+  if ($sandbox['total'] > 0) {
+    $sandbox['#finished'] = $sandbox['current'] / $sandbox['total'];
+  }
+  else {
+    $sandbox['#finished'] = 1;
+  }
+
+  if ($sandbox['#finished'] >= 1) {
+    return t("Successfully migrated all {$sandbox['total']} applications to the new entity format.");
+  }
+
+  return NULL;
 }
 
 /**
  * @throws PluginNotFoundException
  */
-function esn_membership_manager_update_3002(): void
-{
-    $entityTypeManager = Drupal::entityTypeManager();
-    $updateManager = Drupal::entityDefinitionUpdateManager();
+function esn_membership_manager_update_3002(): void {
+  $entityTypeManager = Drupal::entityTypeManager();
+  $updateManager = Drupal::entityDefinitionUpdateManager();
 
-    if (!$updateManager->getEntityType('membership_guest')) {
-        $updateManager->installEntityType($entityTypeManager->getDefinition('membership_guest'));
-    }
+  if (!$updateManager->getEntityType('membership_guest')) {
+    $updateManager->installEntityType($entityTypeManager->getDefinition('membership_guest'));
+  }
 }
 
 /**
@@ -381,26 +401,25 @@ function esn_membership_manager_update_3002(): void
  * @throws InvalidPluginDefinitionException
  * @throws PluginNotFoundException
  */
-function esn_membership_manager_update_3100(): void
-{
-    $scopeStorage = Drupal::entityTypeManager()->getStorage('oauth2_scope');
-    $scopeName = 'omnia_scanner_esn_membership_manager';
-    $scope = $scopeStorage->load($scopeName);
+function esn_membership_manager_update_3100(): void {
+  $scopeStorage = Drupal::entityTypeManager()->getStorage('oauth2_scope');
+  $scopeName = 'omnia_scanner_esn_membership_manager';
+  $scope = $scopeStorage->load($scopeName);
 
-    if (empty($scope)) {
-        $scopeStorage->create([
-            'name' => $scopeName,
-            'description' => 'Grants ESN Membership Manager permissions to the Omnia Scanner App',
-            'granularity_id' => 'role',
-            'granularity_configuration' => [
-                'role' => 'esn_membership_manager_admin'
-            ],
-            'grant_types' => [
-                'authorization_code' => ['status' => TRUE, 'description' => ''],
-                'refresh_token' => ['status' => TRUE, 'description' => ''],
-            ]
-        ])->save();
-    }
+  if (empty($scope)) {
+    $scopeStorage->create([
+      'name' => $scopeName,
+      'description' => 'Grants ESN Membership Manager permissions to the Omnia Scanner App',
+      'granularity_id' => 'role',
+      'granularity_configuration' => [
+        'role' => 'esn_membership_manager_admin',
+      ],
+      'grant_types' => [
+        'authorization_code' => ['status' => TRUE, 'description' => ''],
+        'refresh_token' => ['status' => TRUE, 'description' => ''],
+      ],
+    ])->save();
+  }
 }
 
 /**
@@ -410,22 +429,21 @@ function esn_membership_manager_update_3100(): void
  * @throws InvalidPluginDefinitionException
  * @throws PluginNotFoundException
  */
-function esn_membership_manager_update_3401(): void
-{
-    $actionStorage = Drupal::entityTypeManager()->getStorage('action');
-    $actionIDs = [
-        'esn_membership_manager_approve',
-        'esn_membership_manager_approve_guest',
-        'esn_membership_manager_blacklist',
-        'esn_membership_manager_delete',
-        'esn_membership_manager_deliver',
-        'esn_membership_manager_issue',
-        'esn_membership_manager_mark_paid',
-        'esn_membership_manager_reject',
-    ];
+function esn_membership_manager_update_3401(): void {
+  $actionStorage = Drupal::entityTypeManager()->getStorage('action');
+  $actionIDs = [
+    'esn_membership_manager_approve',
+    'esn_membership_manager_approve_guest',
+    'esn_membership_manager_blacklist',
+    'esn_membership_manager_delete',
+    'esn_membership_manager_deliver',
+    'esn_membership_manager_issue',
+    'esn_membership_manager_mark_paid',
+    'esn_membership_manager_reject',
+  ];
 
-    $actions = $actionStorage->loadMultiple($actionIDs);
-    if (!empty($actions)) {
-        $actionStorage->delete($actions);
-    }
+  $actions = $actionStorage->loadMultiple($actionIDs);
+  if (!empty($actions)) {
+    $actionStorage->delete($actions);
+  }
 }

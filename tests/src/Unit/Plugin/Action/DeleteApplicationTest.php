@@ -19,82 +19,78 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * @covers \Drupal\esn_membership_manager\Plugin\Action\DeleteApplication
  * @group esn_membership_manager
  */
-class DeleteApplicationTest extends MembershipManagerTestCase
-{
-    public function testCreateInstantiatesActionFromContainer(): void
-    {
-        $container = $this->createMock(ContainerInterface::class);
-        $container->method('get')
-            ->with('logger.factory')
-            ->willReturn($this->getLoggerFactoryMock());
+class DeleteApplicationTest extends MembershipManagerTestCase {
 
-        $action = DeleteApplication::create($container, [], 'esn_membership_manager_delete', []);
-        $this->assertInstanceOf(DeleteApplication::class, $action);
-    }
+  public function testCreateInstantiatesActionFromContainer(): void {
+    $container = $this->createMock(ContainerInterface::class);
+    $container->method('get')
+      ->with('logger.factory')
+      ->willReturn($this->getLoggerFactoryMock());
 
-    /**
-     * @throws Exception
-     */
-    public function testExecuteWithEmptyApplicationDoesNothing(): void
-    {
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->never())->method('error');
+    $action = DeleteApplication::create($container, [], 'esn_membership_manager_delete', []);
+    $this->assertInstanceOf(DeleteApplication::class, $action);
+  }
 
-        $action = new DeleteApplication([], 'delete_id', [], $this->getLoggerFactoryMock($logger));
+  /**
+   * @throws Exception
+   */
+  public function testExecuteWithEmptyApplicationDoesNothing(): void {
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->never())->method('error');
 
-        $action->execute();
-        $this->assertTrue(true);
-    }
+    $action = new DeleteApplication([], 'delete_id', [], $this->getLoggerFactoryMock($logger));
 
-    /**
-     * @throws Exception
-     */
-    public function testExecuteSuccess(): void
-    {
-        $app = $this->createMock(ApplicationInterface::class);
-        $app->expects($this->once())->method('delete');
+    $action->execute();
+    $this->assertTrue(TRUE);
+  }
 
-        $action = new DeleteApplication([], 'delete_id', [], $this->getLoggerFactoryMock());
-        $action->execute($app);
-    }
+  /**
+   * @throws Exception
+   */
+  public function testExecuteSuccess(): void {
+    $app = $this->createMock(ApplicationInterface::class);
+    $app->expects($this->once())->method('delete');
 
-    public function testExecuteHandlesExceptionFromDelete(): void
-    {
-        $app = $this->createMock(ApplicationInterface::class);
-        $app->method('id')->willReturn('123');
-        $app->method('delete')->willThrowException(new Exception('Database error'));
+    $action = new DeleteApplication([], 'delete_id', [], $this->getLoggerFactoryMock());
+    $action->execute($app);
+  }
 
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $logger->expects($this->once())
-            ->method('error')
-            ->with('Unable to delete application @id: @message', [
-                '@id' => '123',
-                '@message' => 'Database error',
-            ]);
+  public function testExecuteHandlesExceptionFromDelete(): void {
+    $app = $this->createMock(ApplicationInterface::class);
+    $app->method('id')->willReturn('123');
+    $app->method('delete')->willThrowException(new Exception('Database error'));
 
-        $action = new DeleteApplication([], 'delete_id', [], $this->getLoggerFactoryMock($logger));
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('error')
+      ->with('Unable to delete application @id: @message', [
+        '@id' => '123',
+        '@message' => 'Database error',
+      ]);
 
-        $this->expectException(Exception::class);
-        $this->expectExceptionMessage('Failed to complete deletion process');
+    $action = new DeleteApplication([], 'delete_id', [], $this->getLoggerFactoryMock($logger));
 
-        $action->execute($app);
-    }
+    $this->expectException(Exception::class);
+    $this->expectExceptionMessage('Failed to complete deletion process');
 
-    public function testAccess(): void
-    {
-        $action = new DeleteApplication([], 'delete_id', [], $this->getLoggerFactoryMock());
+    $action->execute($app);
+  }
 
-        $accountWithPerm = $this->createMock(AccountInterface::class);
-        $accountWithPerm->method('hasPermission')->with('delete applications')->willReturn(true);
+  public function testAccess(): void {
+    $action = new DeleteApplication([], 'delete_id', [], $this->getLoggerFactoryMock());
 
-        $accountWithoutPerm = $this->createMock(AccountInterface::class);
-        $accountWithoutPerm->method('hasPermission')->with('delete applications')->willReturn(false);
+    $accountWithPerm = $this->createMock(AccountInterface::class);
+    $accountWithPerm->method('hasPermission')->with('delete applications')->willReturn(TRUE);
 
-        $this->assertTrue($action->access(null, $accountWithPerm));
-        $this->assertFalse($action->access(null, $accountWithoutPerm));
+    $accountWithoutPerm = $this->createMock(AccountInterface::class);
+    $accountWithoutPerm->method('hasPermission')->with('delete applications')->willReturn(FALSE);
 
-        $resultObject = $action->access(null, $accountWithPerm, true);
-        $this->assertInstanceOf(AccessResultInterface::class, $resultObject);
-        $this->assertTrue($resultObject->isAllowed());
-    }
+    $this->assertTrue($action->access(NULL, $accountWithPerm));
+    $this->assertFalse($action->access(NULL, $accountWithoutPerm));
+
+    $resultObject = $action->access(NULL, $accountWithPerm, TRUE);
+    $this->assertInstanceOf(AccessResultInterface::class, $resultObject);
+    $this->assertTrue($resultObject->isAllowed());
+  }
+
 }

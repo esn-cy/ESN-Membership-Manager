@@ -26,112 +26,121 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * Approves a Guest Pass.
  */
 #[Action(
-    id: 'esn_membership_manager_approve_guest',
-    label: new TranslatableMarkup('Approve Guest Pass'),
-    category: new TranslatableMarkup('ESN Membership Manager'),
-    type: 'membership_guest',
+  id: 'esn_membership_manager_approve_guest',
+  label: new TranslatableMarkup('Approve Guest Pass'),
+  category: new TranslatableMarkup('ESN Membership Manager'),
+  type: 'membership_guest',
 )]
-class ApproveGuestPass extends ActionBase implements ContainerFactoryPluginInterface
-{
-    protected MembershipSettings $membershipSettings;
-    protected EmailService $emailService;
-    protected LoggerChannelInterface $logger;
+class ApproveGuestPass extends ActionBase implements ContainerFactoryPluginInterface {
 
-    public function __construct(
-        array                         $configuration, $plugin_id, $plugin_definition,
-        ConfigFactoryInterface        $configFactory,
-        EmailService                  $emailService,
-        LoggerChannelFactoryInterface $loggerFactory
-    )
-    {
-        parent::__construct($configuration, $plugin_id, $plugin_definition);
-        $this->membershipSettings = new MembershipSettings($configFactory);
-        $this->emailService = $emailService;
-        $this->logger = $loggerFactory->get('esn_membership_manager');
+  protected MembershipSettings $membershipSettings;
+  protected EmailService $emailService;
+  protected LoggerChannelInterface $logger;
+
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    ConfigFactoryInterface $configFactory,
+    EmailService $emailService,
+    LoggerChannelFactoryInterface $loggerFactory,
+  ) {
+    parent::__construct($configuration, $plugin_id, $plugin_definition);
+    $this->membershipSettings = new MembershipSettings($configFactory);
+    $this->emailService = $emailService;
+    $this->logger = $loggerFactory->get('esn_membership_manager');
+  }
+
+  public static function create(
+    ContainerInterface $container,
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+  ): self {
+    /** @var ConfigFactoryInterface $configFactory */
+    $configFactory = $container->get('config.factory');
+
+    /** @var EmailService $emailService */
+    $emailService = $container->get('omnia.email_service');
+
+    /** @var LoggerChannelFactoryInterface $loggerFactory */
+    $loggerFactory = $container->get('logger.factory');
+
+    return new static(
+      $configuration,
+      $plugin_id,
+      $plugin_definition,
+      $configFactory,
+      $emailService,
+      $loggerFactory,
+    );
+  }
+
+  /**
+   * {@inheritdoc}
+   * @throws Exception
+   */
+  public function execute(?GuestPassInterface $guestPass = NULL): void {
+    if (empty($guestPass)) {
+      return;
     }
 
-    public static function create(
-        ContainerInterface $container,
-        array              $configuration, $plugin_id, $plugin_definition
-    ): self
-    {
-        /** @var ConfigFactoryInterface $configFactory */
-        $configFactory = $container->get('config.factory');
+    $token = 'GUEST' . substr(strtoupper(bin2hex(random_bytes(16))), 0, 27);
 
-        /** @var EmailService $emailService */
-        $emailService = $container->get('omnia.email_service');
+    $guestPass
+      ->setValue(GuestPassField::PassToken, $token)
+      ->setValue(GuestPassField::DateApproved, (new DrupalDateTime())->format('Y-m-d\TH:i:s'));
 
-        /** @var LoggerChannelFactoryInterface $loggerFactory */
-        $loggerFactory = $container->get('logger.factory');
+    try {
+      $guestPass->save();
 
-        return new static(
-            $configuration,
-            $plugin_id,
-            $plugin_definition,
-            $configFactory,
-            $emailService,
-            $loggerFactory,
-        );
+      if ($this->membershipSettings->getGoogleWalletSwitch()) {
+        $googleWalletLink = Url::fromRoute(
+          'esn_membership_manager.add_to_google_wallet',
+          ['identifier' => $token],
+          ['absolute' => TRUE],
+        )->toString();
+      }
+
+      if ($this->membershipSettings->getAppleWalletSwitch()) {
+        $appleWalletLink = Url::fromRoute(
+          'esn_membership_manager.download_apple_pass',
+          ['identifier' => $token],
+          ['absolute' => TRUE],
+        )->toString();
+      }
+
+      $email = new GuestPassApprovalEmail(
+        name: $guestPass->getValue(GuestPassField::Name),
+        passToken: $token,
+        googleWalletLink: $googleWalletLink ?? NULL,
+        appleWalletLink: $appleWalletLink ?? NULL,
+      );
+
+      $this->emailService->send($guestPass->getValue(GuestPassField::Email), $email);
+
+      $this->logger->notice('Approved guest pass @id.', ['@id' => $guestPass->id()]);
+      return;
     }
-
-    /**
-     * {@inheritdoc}
-     * @throws Exception
-     */
-    public function execute(?GuestPassInterface $guestPass = null): void
-    {
-        if (empty($guestPass)) {
-            return;
-        }
-
-        $token = 'GUEST' . substr(strtoupper(bin2hex(random_bytes(16))), 0, 27);
-
-        $guestPass
-            ->setValue(GuestPassField::PassToken, $token)
-            ->setValue(GuestPassField::DateApproved, (new DrupalDateTime())->format('Y-m-d\TH:i:s'));
-
-        try {
-            $guestPass->save();
-
-            if ($this->membershipSettings->getGoogleWalletSwitch()) {
-                $googleWalletLink = Url::fromRoute(
-                    'esn_membership_manager.add_to_google_wallet',
-                    ['identifier' => $token],
-                    ['absolute' => TRUE]
-                )->toString();
-            }
-
-            if ($this->membershipSettings->getAppleWalletSwitch()) {
-                $appleWalletLink = Url::fromRoute(
-                    'esn_membership_manager.download_apple_pass',
-                    ['identifier' => $token],
-                    ['absolute' => TRUE]
-                )->toString();
-            }
-
-            $email = new GuestPassApprovalEmail(
-                name: $guestPass->getValue(GuestPassField::Name),
-                passToken: $token,
-                googleWalletLink: $googleWalletLink ?? null,
-                appleWalletLink: $appleWalletLink ?? null,
-            );
-
-            $this->emailService->send($guestPass->getValue(GuestPassField::Email), $email);
-
-            $this->logger->notice('Approved guest pass @id.', ['@id' => $guestPass->id()]);
-            return;
-        } catch (Exception $e) {
-            $this->logger->error('Updating Guest Pass @id failed: @message', ['@id' => $guestPass->id(), '@message' => $e->getMessage()]);
-            throw new Exception('Failed to update Guest Pass.');
-        }
+    catch (Exception $e) {
+      $this->logger->error(
+        'Updating Guest Pass @id failed: @message',
+        ['@id' => $guestPass->id(), '@message' => $e->getMessage()],
+      );
+      throw new Exception('Failed to update Guest Pass.');
     }
+  }
 
-    /**
-     * {@inheritdoc}
-     */
-    public function access($object, ?AccountInterface $account = NULL, $return_as_object = FALSE): bool|AccessResultInterface
-    {
-        $access = AccessResult::allowedIfHasPermission($account, 'approve guest passes');
-        return $return_as_object ? $access : $access->isAllowed();
-    }
+  /**
+   * {@inheritdoc}
+   */
+  public function access(
+    $object,
+    ?AccountInterface $account = NULL,
+    $return_as_object = FALSE,
+  ): bool|AccessResultInterface {
+    $access = AccessResult::allowedIfHasPermission($account, 'approve guest passes');
+    return $return_as_object ? $access : $access->isAllowed();
+  }
+
 }

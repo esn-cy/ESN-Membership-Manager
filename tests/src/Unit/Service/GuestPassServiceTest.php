@@ -29,250 +29,260 @@ use Drupal\Tests\esn_membership_manager\Unit\MembershipManagerTestCase;
  * @group esn_membership_manager
  * @noinspection PhpUnnecessaryFullyQualifiedNameInspection
  */
-class GuestPassServiceTest extends MembershipManagerTestCase
-{
-    /**
-     * @throws EntityStorageException
-     * @throws PluginException
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     */
-    public function testRequestGuestPassNormalModeApproved(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'guest_pass_instant_limit' => 2,
-                'guest_pass_special_mobilities' => [],
-            ],
-        ]);
+class GuestPassServiceTest extends MembershipManagerTestCase {
 
-        $setValues = [];
-        $guestPass = $this->createMock(GuestPassInterface::class);
-        $guestPass->expects($this->exactly(6))
-            ->method('setValue')
-            ->willReturnCallback(function (GuestPassField $field, $value) use (&$setValues, $guestPass) {
-                $setValues[$field->value] = $value;
-                return $guestPass;
-            });
-        $guestPass->expects($this->once())->method('save');
+  /**
+   * @throws EntityStorageException
+   * @throws PluginException
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   */
+  public function testRequestGuestPassNormalModeApproved(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'guest_pass_instant_limit' => 2,
+        'guest_pass_special_mobilities' => [],
+      ],
+    ]);
 
-        $guestPassStorage = $this->createMock(GuestPassStorage::class);
-        $guestPassStorage->method('create')->willReturn($guestPass);
-        $guestPassStorage->method('countDuplicates')
-            ->with(self::TEST_TERTIARY_FIRST_NAME, self::TEST_TERTIARY_LAST_NAME, self::TEST_SECONDARY_EMAIL)
-            ->willReturn(1); // 1 <= 2 limit -> approved!
+    $setValues = [];
+    $guestPass = $this->createMock(GuestPassInterface::class);
+    $guestPass->expects($this->exactly(6))
+      ->method('setValue')
+      ->willReturnCallback(function (GuestPassField $field, $value) use (&$setValues, $guestPass) {
+        $setValues[$field->value] = $value;
+        return $guestPass;
+      });
+    $guestPass->expects($this->once())->method('save');
 
-        $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-        $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($guestPassStorage);
+    $guestPassStorage = $this->createMock(GuestPassStorage::class);
+    $guestPassStorage->method('create')->willReturn($guestPass);
+    $guestPassStorage->method('countDuplicates')
+      ->with(self::TEST_TERTIARY_FIRST_NAME, self::TEST_TERTIARY_LAST_NAME, self::TEST_SECONDARY_EMAIL)
+      ->willReturn(1); // 1 <= 2 limit -> approved!
 
-        $approveAction = $this->createMock(ApproveGuestPass::class);
-        $approveAction->expects($this->once())->method('execute')->with($guestPass);
+    $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($guestPassStorage);
 
-        $actionManager = $this->createMock(ActionManager::class);
-        $actionManager->method('createInstance')
-            ->with('esn_membership_manager_approve_guest')
-            ->willReturn($approveAction);
+    $approveAction = $this->createMock(ApproveGuestPass::class);
+    $approveAction->expects($this->once())->method('execute')->with($guestPass);
 
-        $referrer = $this->createMock(Application::class);
-        $referrer->method('id')->willReturn('10');
-        $referrer->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Regular');
+    $actionManager = $this->createMock(ActionManager::class);
+    $actionManager->method('createInstance')
+      ->with('esn_membership_manager_approve_guest')
+      ->willReturn($approveAction);
 
-        $service = new GuestPassService($entityTypeManager, $configFactory, $actionManager);
-        $service->requestGuestPass($referrer, self::TEST_TERTIARY_FIRST_NAME, self::TEST_TERTIARY_LAST_NAME, self::TEST_SECONDARY_EMAIL, 'Friend visiting');
+    $referrer = $this->createMock(Application::class);
+    $referrer->method('id')->willReturn('10');
+    $referrer->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Regular');
 
-        $this->assertSame('10', $setValues[GuestPassField::RefererID->value]);
-        $this->assertSame(self::TEST_TERTIARY_FIRST_NAME, $setValues[GuestPassField::Name->value]);
-        $this->assertSame(self::TEST_TERTIARY_LAST_NAME, $setValues[GuestPassField::Surname->value]);
-        $this->assertSame(self::TEST_SECONDARY_EMAIL, $setValues[GuestPassField::Email->value]);
-        $this->assertSame('Friend visiting', $setValues[GuestPassField::Reason->value]);
-        $this->assertIsString($setValues[GuestPassField::DateCreated->value]);
-    }
+    $service = new GuestPassService($entityTypeManager, $configFactory, $actionManager);
+    $service->requestGuestPass(
+      $referrer,
+      self::TEST_TERTIARY_FIRST_NAME,
+      self::TEST_TERTIARY_LAST_NAME,
+      self::TEST_SECONDARY_EMAIL,
+      'Friend visiting',
+    );
 
-    /**
-     * @throws EntityStorageException
-     * @throws PluginException
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     */
-    public function testRequestGuestPassNormalModeDuplicateLimitExceeded(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'guest_pass_instant_limit' => 2,
-                'guest_pass_special_mobilities' => [],
-            ],
-        ]);
+    $this->assertSame('10', $setValues[GuestPassField::RefererID->value]);
+    $this->assertSame(self::TEST_TERTIARY_FIRST_NAME, $setValues[GuestPassField::Name->value]);
+    $this->assertSame(self::TEST_TERTIARY_LAST_NAME, $setValues[GuestPassField::Surname->value]);
+    $this->assertSame(self::TEST_SECONDARY_EMAIL, $setValues[GuestPassField::Email->value]);
+    $this->assertSame('Friend visiting', $setValues[GuestPassField::Reason->value]);
+    $this->assertIsString($setValues[GuestPassField::DateCreated->value]);
+  }
 
-        $guestPass = $this->createMock(GuestPassInterface::class);
-        $guestPass->expects($this->once())->method('save');
+  /**
+   * @throws EntityStorageException
+   * @throws PluginException
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   */
+  public function testRequestGuestPassNormalModeDuplicateLimitExceeded(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'guest_pass_instant_limit' => 2,
+        'guest_pass_special_mobilities' => [],
+      ],
+    ]);
 
-        $guestPassStorage = $this->createMock(GuestPassStorage::class);
-        $guestPassStorage->method('create')->willReturn($guestPass);
-        $guestPassStorage->method('countDuplicates')
-            ->with(self::TEST_TERTIARY_FIRST_NAME, self::TEST_TERTIARY_LAST_NAME, self::TEST_SECONDARY_EMAIL)
-            ->willReturn(3); // 3 > 2 limit -> NOT automatically approved!
+    $guestPass = $this->createMock(GuestPassInterface::class);
+    $guestPass->expects($this->once())->method('save');
 
-        $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-        $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($guestPassStorage);
+    $guestPassStorage = $this->createMock(GuestPassStorage::class);
+    $guestPassStorage->method('create')->willReturn($guestPass);
+    $guestPassStorage->method('countDuplicates')
+      ->with(self::TEST_TERTIARY_FIRST_NAME, self::TEST_TERTIARY_LAST_NAME, self::TEST_SECONDARY_EMAIL)
+      ->willReturn(3); // 3 > 2 limit -> NOT automatically approved!
 
-        $approveAction = $this->createMock(ApproveGuestPass::class);
-        $approveAction->expects($this->never())->method('execute');
+    $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($guestPassStorage);
 
-        $actionManager = $this->createMock(ActionManager::class);
-        $actionManager->method('createInstance')->willReturn($approveAction);
+    $approveAction = $this->createMock(ApproveGuestPass::class);
+    $approveAction->expects($this->never())->method('execute');
 
-        $referrer = $this->createMock(Application::class);
-        $referrer->method('id')->willReturn('10');
-        $referrer->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Regular');
+    $actionManager = $this->createMock(ActionManager::class);
+    $actionManager->method('createInstance')->willReturn($approveAction);
 
-        $service = new GuestPassService($entityTypeManager, $configFactory, $actionManager);
-        $service->requestGuestPass($referrer, self::TEST_TERTIARY_FIRST_NAME, self::TEST_TERTIARY_LAST_NAME, self::TEST_SECONDARY_EMAIL, 'Friend visiting');
-    }
+    $referrer = $this->createMock(Application::class);
+    $referrer->method('id')->willReturn('10');
+    $referrer->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Regular');
 
-    /**
-     * @throws EntityStorageException
-     * @throws PluginException
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginNotFoundException
-     */
-    public function testRequestGuestPassSpecialModeApproved(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'guest_pass_special_mobilities' => ['Erasmus+ Studies'],
-                'guest_pass_special_interval' => 'P7D',
-                'guest_pass_special_per_person_limit' => 2,
-                'guest_pass_special_concurrent_limit' => 5,
-            ],
-        ]);
+    $service = new GuestPassService($entityTypeManager, $configFactory, $actionManager);
+    $service->requestGuestPass(
+      $referrer,
+      self::TEST_TERTIARY_FIRST_NAME,
+      self::TEST_TERTIARY_LAST_NAME,
+      self::TEST_SECONDARY_EMAIL,
+      'Friend visiting',
+    );
+  }
 
-        $guestPass = $this->createMock(GuestPassInterface::class);
-        $guestPass->expects($this->once())->method('save');
+  /**
+   * @throws EntityStorageException
+   * @throws PluginException
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginNotFoundException
+   */
+  public function testRequestGuestPassSpecialModeApproved(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'guest_pass_special_mobilities' => ['Erasmus+ Studies'],
+        'guest_pass_special_interval' => 'P7D',
+        'guest_pass_special_per_person_limit' => 2,
+        'guest_pass_special_concurrent_limit' => 5,
+      ],
+    ]);
 
-        $guestPassStorage = $this->createMock(GuestPassStorage::class);
-        $guestPassStorage->method('create')->willReturn($guestPass);
-        // Active for referrer is 1 (< 2)
-        $guestPassStorage->method('getActiveByReferrerID')->with('20')->willReturn([$this->createMock(GuestPassInterface::class)]);
+    $guestPass = $this->createMock(GuestPassInterface::class);
+    $guestPass->expects($this->once())->method('save');
 
-        // Active concurrent: 1 active pass with special mobility (< 5)
-        $otherReferrer = $this->createMock(ApplicationInterface::class);
-        $otherReferrer->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Erasmus+ Studies');
-        $otherActivePass = $this->createMock(GuestPassInterface::class);
-        $otherActivePass->method('getReferer')->willReturn($otherReferrer);
+    $guestPassStorage = $this->createMock(GuestPassStorage::class);
+    $guestPassStorage->method('create')->willReturn($guestPass);
+    // Active for referrer is 1 (< 2)
+    $guestPassStorage->method('getActiveByReferrerID')->with('20')->willReturn(
+      [$this->createMock(GuestPassInterface::class)],
+    );
 
-        $guestPassStorage->method('getActive')->with('P7D')->willReturn([$otherActivePass]);
+    // Active concurrent: 1 active pass with special mobility (< 5)
+    $otherReferrer = $this->createMock(ApplicationInterface::class);
+    $otherReferrer->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Erasmus+ Studies');
+    $otherActivePass = $this->createMock(GuestPassInterface::class);
+    $otherActivePass->method('getReferer')->willReturn($otherReferrer);
 
-        $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-        $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($guestPassStorage);
+    $guestPassStorage->method('getActive')->with('P7D')->willReturn([$otherActivePass]);
 
-        $approveAction = $this->createMock(ApproveGuestPass::class);
-        $approveAction->expects($this->once())->method('execute')->with($guestPass);
+    $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($guestPassStorage);
 
-        $actionManager = $this->createMock(ActionManager::class);
-        $actionManager->method('createInstance')->willReturn($approveAction);
+    $approveAction = $this->createMock(ApproveGuestPass::class);
+    $approveAction->expects($this->once())->method('execute')->with($guestPass);
 
-        $referrer = $this->createMock(Application::class);
-        $referrer->method('id')->willReturn('20');
-        $referrer->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Erasmus+ Studies');
+    $actionManager = $this->createMock(ActionManager::class);
+    $actionManager->method('createInstance')->willReturn($approveAction);
 
-        $service = new GuestPassService($entityTypeManager, $configFactory, $actionManager);
-        $service->requestGuestPass($referrer, 'Bob', 'Jones', 'bob@example.com', 'Visiting campus');
-    }
+    $referrer = $this->createMock(Application::class);
+    $referrer->method('id')->willReturn('20');
+    $referrer->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Erasmus+ Studies');
 
-    /**
-     * @throws EntityStorageException
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginException
-     * @throws PluginNotFoundException
-     */
-    public function testRequestGuestPassSpecialModePerPersonLimitExceeded(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'guest_pass_special_mobilities' => ['Erasmus+ Studies'],
-                'guest_pass_special_interval' => 'P7D',
-                'guest_pass_special_per_person_limit' => 2,
-                'guest_pass_special_concurrent_limit' => null,
-            ],
-        ]);
+    $service = new GuestPassService($entityTypeManager, $configFactory, $actionManager);
+    $service->requestGuestPass($referrer, 'Bob', 'Jones', 'bob@example.com', 'Visiting campus');
+  }
 
-        $guestPass = $this->createMock(GuestPassInterface::class);
-        $guestPass->expects($this->once())->method('save');
+  /**
+   * @throws EntityStorageException
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginException
+   * @throws PluginNotFoundException
+   */
+  public function testRequestGuestPassSpecialModePerPersonLimitExceeded(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'guest_pass_special_mobilities' => ['Erasmus+ Studies'],
+        'guest_pass_special_interval' => 'P7D',
+        'guest_pass_special_per_person_limit' => 2,
+        'guest_pass_special_concurrent_limit' => NULL,
+      ],
+    ]);
 
-        $guestPassStorage = $this->createMock(GuestPassStorage::class);
-        $guestPassStorage->method('create')->willReturn($guestPass);
-        // Active for referrer is 2 (>= 2 limit)
-        $guestPassStorage->method('getActiveByReferrerID')->with('20')->willReturn([
-            $this->createMock(GuestPassInterface::class),
-            $this->createMock(GuestPassInterface::class),
-        ]);
+    $guestPass = $this->createMock(GuestPassInterface::class);
+    $guestPass->expects($this->once())->method('save');
 
-        $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-        $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($guestPassStorage);
+    $guestPassStorage = $this->createMock(GuestPassStorage::class);
+    $guestPassStorage->method('create')->willReturn($guestPass);
+    // Active for referrer is 2 (>= 2 limit)
+    $guestPassStorage->method('getActiveByReferrerID')->with('20')->willReturn([
+      $this->createMock(GuestPassInterface::class),
+      $this->createMock(GuestPassInterface::class),
+    ]);
 
-        $approveAction = $this->createMock(ApproveGuestPass::class);
-        $approveAction->expects($this->never())->method('execute');
+    $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($guestPassStorage);
 
-        $actionManager = $this->createMock(ActionManager::class);
-        $actionManager->method('createInstance')->willReturn($approveAction);
+    $approveAction = $this->createMock(ApproveGuestPass::class);
+    $approveAction->expects($this->never())->method('execute');
 
-        $referrer = $this->createMock(Application::class);
-        $referrer->method('id')->willReturn('20');
-        $referrer->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Erasmus+ Studies');
+    $actionManager = $this->createMock(ActionManager::class);
+    $actionManager->method('createInstance')->willReturn($approveAction);
 
-        $service = new GuestPassService($entityTypeManager, $configFactory, $actionManager);
-        $service->requestGuestPass($referrer, 'Bob', 'Jones', 'bob@example.com', 'Visiting campus');
-    }
+    $referrer = $this->createMock(Application::class);
+    $referrer->method('id')->willReturn('20');
+    $referrer->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Erasmus+ Studies');
 
-    /**
-     * @throws EntityStorageException
-     * @throws InvalidPluginDefinitionException
-     * @throws PluginException
-     * @throws PluginNotFoundException
-     */
-    public function testRequestGuestPassSpecialModeConcurrentLimitExceeded(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'guest_pass_special_mobilities' => ['Erasmus+ Studies'],
-                'guest_pass_special_interval' => 'P7D',
-                'guest_pass_special_per_person_limit' => null,
-                'guest_pass_special_concurrent_limit' => 2,
-            ],
-        ]);
+    $service = new GuestPassService($entityTypeManager, $configFactory, $actionManager);
+    $service->requestGuestPass($referrer, 'Bob', 'Jones', 'bob@example.com', 'Visiting campus');
+  }
 
-        $guestPass = $this->createMock(GuestPassInterface::class);
-        $guestPass->expects($this->once())->method('save');
+  /**
+   * @throws EntityStorageException
+   * @throws InvalidPluginDefinitionException
+   * @throws PluginException
+   * @throws PluginNotFoundException
+   */
+  public function testRequestGuestPassSpecialModeConcurrentLimitExceeded(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'guest_pass_special_mobilities' => ['Erasmus+ Studies'],
+        'guest_pass_special_interval' => 'P7D',
+        'guest_pass_special_per_person_limit' => NULL,
+        'guest_pass_special_concurrent_limit' => 2,
+      ],
+    ]);
 
-        $refSpecial1 = $this->createMock(ApplicationInterface::class);
-        $refSpecial1->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Erasmus+ Studies');
-        $pass1 = $this->createMock(GuestPassInterface::class);
-        $pass1->method('getReferer')->willReturn($refSpecial1);
+    $guestPass = $this->createMock(GuestPassInterface::class);
+    $guestPass->expects($this->once())->method('save');
 
-        $refSpecial2 = $this->createMock(ApplicationInterface::class);
-        $refSpecial2->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Erasmus+ Studies');
-        $pass2 = $this->createMock(GuestPassInterface::class);
-        $pass2->method('getReferer')->willReturn($refSpecial2);
+    $refSpecial1 = $this->createMock(ApplicationInterface::class);
+    $refSpecial1->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Erasmus+ Studies');
+    $pass1 = $this->createMock(GuestPassInterface::class);
+    $pass1->method('getReferer')->willReturn($refSpecial1);
 
-        $guestPassStorage = $this->createMock(GuestPassStorage::class);
-        $guestPassStorage->method('create')->willReturn($guestPass);
-        // 2 active special passes already (>= 2 concurrent limit)
-        $guestPassStorage->method('getActive')->with('P7D')->willReturn([$pass1, $pass2]);
+    $refSpecial2 = $this->createMock(ApplicationInterface::class);
+    $refSpecial2->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Erasmus+ Studies');
+    $pass2 = $this->createMock(GuestPassInterface::class);
+    $pass2->method('getReferer')->willReturn($refSpecial2);
 
-        $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-        $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($guestPassStorage);
+    $guestPassStorage = $this->createMock(GuestPassStorage::class);
+    $guestPassStorage->method('create')->willReturn($guestPass);
+    // 2 active special passes already (>= 2 concurrent limit)
+    $guestPassStorage->method('getActive')->with('P7D')->willReturn([$pass1, $pass2]);
 
-        $approveAction = $this->createMock(ApproveGuestPass::class);
-        $approveAction->expects($this->never())->method('execute');
+    $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $entityTypeManager->method('getStorage')->with('membership_guest')->willReturn($guestPassStorage);
 
-        $actionManager = $this->createMock(ActionManager::class);
-        $actionManager->method('createInstance')->willReturn($approveAction);
+    $approveAction = $this->createMock(ApproveGuestPass::class);
+    $approveAction->expects($this->never())->method('execute');
 
-        $referrer = $this->createMock(Application::class);
-        $referrer->method('id')->willReturn('20');
-        $referrer->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Erasmus+ Studies');
+    $actionManager = $this->createMock(ActionManager::class);
+    $actionManager->method('createInstance')->willReturn($approveAction);
 
-        $service = new GuestPassService($entityTypeManager, $configFactory, $actionManager);
-        $service->requestGuestPass($referrer, 'Bob', 'Jones', 'bob@example.com', 'Visiting campus');
-    }
+    $referrer = $this->createMock(Application::class);
+    $referrer->method('id')->willReturn('20');
+    $referrer->method('getValue')->with(ApplicationField::MobilityStatus)->willReturn('Erasmus+ Studies');
+
+    $service = new GuestPassService($entityTypeManager, $configFactory, $actionManager);
+    $service->requestGuestPass($referrer, 'Bob', 'Jones', 'bob@example.com', 'Visiting campus');
+  }
+
 }

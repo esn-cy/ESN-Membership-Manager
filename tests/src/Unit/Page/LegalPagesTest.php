@@ -16,59 +16,57 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * @group esn_membership_manager
  * @noinspection PhpUnnecessaryFullyQualifiedNameInspection
  */
-class LegalPagesTest extends MembershipManagerTestCase
-{
-    public function testCreate(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [],
-            OmniaSettings::getConfigName() => [],
-        ]);
+class LegalPagesTest extends MembershipManagerTestCase {
 
-        $container = $this->createMock(ContainerInterface::class);
-        $container->expects($this->once())
-            ->method('get')
-            ->with('config.factory')
-            ->willReturn($configFactory);
+  public function testCreate(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [],
+      OmniaSettings::getConfigName() => [],
+    ]);
 
-        $page = LegalPages::create($container);
-        $this->assertInstanceOf(LegalPages::class, $page);
-    }
+    $container = $this->createMock(ContainerInterface::class);
+    $container->expects($this->once())
+      ->method('get')
+      ->with('config.factory')
+      ->willReturn($configFactory);
 
-    public function testTosPage(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [],
-            OmniaSettings::getConfigName() => [
-                'organisation_name' => 'ESN Cyprus',
-            ],
-        ]);
+    $page = LegalPages::create($container);
+    $this->assertInstanceOf(LegalPages::class, $page);
+  }
 
-        $page = new LegalPages($configFactory);
-        $renderArray = $page->tosPage();
+  public function testTosPage(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [],
+      OmniaSettings::getConfigName() => [
+        'organisation_name' => 'ESN Cyprus',
+      ],
+    ]);
 
-        $this->assertEquals('markup', $renderArray['#type']);
-        $this->assertStringContainsString('<h1>Terms of Service</h1>', $renderArray['#markup']);
-        $this->assertStringContainsString('ESN Cyprus', $renderArray['#markup']);
-    }
+    $page = new LegalPages($configFactory);
+    $renderArray = $page->tosPage();
 
-    public function testPrivacyPage(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'pass_name' => 'ESN Pass Cyprus',
-            ],
-            OmniaSettings::getConfigName() => [
-                'organisation_name' => 'ESN Cyprus',
-            ],
-        ]);
+    $this->assertEquals('markup', $renderArray['#type']);
+    $this->assertStringContainsString('<h1>Terms of Service</h1>', $renderArray['#markup']);
+    $this->assertStringContainsString('ESN Cyprus', $renderArray['#markup']);
+  }
 
-        $page = new LegalPages($configFactory);
-        $renderArray = $page->privacyPage();
+  public function testPrivacyPage(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'pass_name' => 'ESN Pass Cyprus',
+      ],
+      OmniaSettings::getConfigName() => [
+        'organisation_name' => 'ESN Cyprus',
+      ],
+    ]);
 
-        $this->assertEquals('markup', $renderArray['#type']);
-        $this->assertStringContainsString('<h1>Privacy Policy</h1>', $renderArray['#markup']);
-        $this->assertStringContainsString('ESN Cyprus', $renderArray['#markup']);
-        $this->assertStringContainsString('ESN Pass Cyprus', $renderArray['#markup']);
-    }
+    $page = new LegalPages($configFactory);
+    $renderArray = $page->privacyPage();
+
+    $this->assertEquals('markup', $renderArray['#type']);
+    $this->assertStringContainsString('<h1>Privacy Policy</h1>', $renderArray['#markup']);
+    $this->assertStringContainsString('ESN Cyprus', $renderArray['#markup']);
+    $this->assertStringContainsString('ESN Pass Cyprus', $renderArray['#markup']);
+  }
+
 }

@@ -26,171 +26,167 @@ use Exception;
  * @group esn_membership_manager
  * @noinspection PhpUnnecessaryFullyQualifiedNameInspection
  */
-class WalletSectionTest extends MembershipManagerTestCase
-{
-    private const array PLUGIN_DEFINITION = [
-        'id' => 'wallet',
-        'label' => 'Digital Wallets',
-        'icon' => 'wallet',
-        'weight' => 20,
-    ];
+class WalletSectionTest extends MembershipManagerTestCase {
 
-    /**
-     * Tests metadata, applicability when enabled, nav item, and quick action priority.
-     * @throws Exception
-     */
-    public function testApplicabilityAndMetadata(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'switch_google_wallet' => true,
-                'switch_apple_wallet' => false,
-            ],
-        ]);
-        $this->container->set('config.factory', $configFactory);
+  private const array PLUGIN_DEFINITION = [
+    'id' => 'wallet',
+    'label' => 'Digital Wallets',
+    'icon' => 'wallet',
+    'weight' => 20,
+  ];
 
-        $section = WalletSection::create($this->container, [], 'wallet', self::PLUGIN_DEFINITION);
-        $section->setStringTranslation($this->container->get('string_translation'));
+  /**
+   * Tests metadata, applicability when enabled, nav item, and quick action priority.
+   * @throws Exception
+   */
+  public function testApplicabilityAndMetadata(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'switch_google_wallet' => TRUE,
+        'switch_apple_wallet' => FALSE,
+      ],
+    ]);
+    $this->container->set('config.factory', $configFactory);
 
-        $this->assertSame('wallet', $section->getID());
-        $this->assertSame(20, $section->getWeight());
+    $section = WalletSection::create($this->container, [], 'wallet', self::PLUGIN_DEFINITION);
+    $section->setStringTranslation($this->container->get('string_translation'));
 
-        $approved = $this->createMock(Application::class);
-        $approved->method('isApproved')->willReturn(true);
-        $this->assertTrue($section->isApplicable($approved));
+    $this->assertSame('wallet', $section->getID());
+    $this->assertSame(20, $section->getWeight());
 
-        $pending = $this->createMock(Application::class);
-        $pending->method('isApproved')->willReturn(false);
-        $this->assertFalse($section->isApplicable($pending));
+    $approved = $this->createMock(Application::class);
+    $approved->method('isApproved')->willReturn(TRUE);
+    $this->assertTrue($section->isApplicable($approved));
 
-        $nav = $section->getNavItem($approved);
-        $this->assertSame('wallet', $nav->icon);
+    $pending = $this->createMock(Application::class);
+    $pending->method('isApproved')->willReturn(FALSE);
+    $this->assertFalse($section->isApplicable($pending));
 
-        $actions = $section->getQuickActions($approved);
-        $this->assertCount(1, $actions);
-        $this->assertSame('#wallet', $actions[0]->getHrefString());
-        $this->assertSame(100, $actions[0]->priority);
-    }
+    $nav = $section->getNavItem($approved);
+    $this->assertSame('wallet', $nav->icon);
 
-    /**
-     * Tests section is not applicable when both Google and Apple Wallet switches are disabled.
-     */
-    public function testNotApplicableWhenBothWalletsDisabled(): void
-    {
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'switch_google_wallet' => false,
-                'switch_apple_wallet' => false,
-            ],
-        ]);
-        $this->container->set('config.factory', $configFactory);
+    $actions = $section->getQuickActions($approved);
+    $this->assertCount(1, $actions);
+    $this->assertSame('#wallet', $actions[0]->getHrefString());
+    $this->assertSame(100, $actions[0]->priority);
+  }
 
-        $section = WalletSection::create($this->container, [], 'wallet', self::PLUGIN_DEFINITION);
-        $approved = $this->createMock(Application::class);
-        $approved->method('isApproved')->willReturn(true);
+  /**
+   * Tests section is not applicable when both Google and Apple Wallet switches are disabled.
+   */
+  public function testNotApplicableWhenBothWalletsDisabled(): void {
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'switch_google_wallet' => FALSE,
+        'switch_apple_wallet' => FALSE,
+      ],
+    ]);
+    $this->container->set('config.factory', $configFactory);
 
-        $this->assertFalse($section->isApplicable($approved));
-    }
+    $section = WalletSection::create($this->container, [], 'wallet', self::PLUGIN_DEFINITION);
+    $approved = $this->createMock(Application::class);
+    $approved->method('isApproved')->willReturn(TRUE);
 
-    /**
-     * Tests build() renders both pass and ESNcard columns when paid, and pass-only when unpaid.
-     * @throws Exception
-     */
-    public function testBuildIncludesCardColumnOnlyWhenPaid(): void
-    {
-        $this->registerUrlGeneratorStub();
+    $this->assertFalse($section->isApplicable($approved));
+  }
 
-        $configFactory = $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'switch_google_wallet' => true,
-                'switch_apple_wallet' => true,
-                'pass_name' => 'ESN Pass',
-            ],
-        ]);
-        $this->container->set('config.factory', $configFactory);
+  /**
+   * Tests build() renders both pass and ESNcard columns when paid, and pass-only when unpaid.
+   * @throws Exception
+   */
+  public function testBuildIncludesCardColumnOnlyWhenPaid(): void {
+    $this->registerUrlGeneratorStub();
 
-        $section = WalletSection::create($this->container, [], 'wallet', self::PLUGIN_DEFINITION);
-        $section->setStringTranslation($this->container->get('string_translation'));
+    $configFactory = $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'switch_google_wallet' => TRUE,
+        'switch_apple_wallet' => TRUE,
+        'pass_name' => 'ESN Pass',
+      ],
+    ]);
+    $this->container->set('config.factory', $configFactory);
 
-        $paidApp = $this->createMock(Application::class);
-        $paidApp->method('isPaid')->willReturn(true);
-        $paidApp->method('getValue')->willReturnMap([
-            [ApplicationField::PassToken, 'PASS123'],
-            [ApplicationField::ESNcardNumber, 'CARD456'],
-        ]);
+    $section = WalletSection::create($this->container, [], 'wallet', self::PLUGIN_DEFINITION);
+    $section->setStringTranslation($this->container->get('string_translation'));
 
-        $render = $section->build($paidApp, new FormState())->toRenderArray();
-        $this->assertArrayHasKey('pass', $render['add_to_wallet']['divided_body']);
-        $this->assertArrayHasKey('card', $render['add_to_wallet']['divided_body']);
-        $this->assertArrayHasKey('divider_1', $render['add_to_wallet']['divided_body']);
+    $paidApp = $this->createMock(Application::class);
+    $paidApp->method('isPaid')->willReturn(TRUE);
+    $paidApp->method('getValue')->willReturnMap([
+      [ApplicationField::PassToken, 'PASS123'],
+      [ApplicationField::ESNcardNumber, 'CARD456'],
+    ]);
 
-        $unpaidApp = $this->createMock(Application::class);
-        $unpaidApp->method('isPaid')->willReturn(false);
-        $unpaidApp->method('getValue')->willReturnMap([
-            [ApplicationField::PassToken, 'PASS123'],
-        ]);
+    $render = $section->build($paidApp, new FormState())->toRenderArray();
+    $this->assertArrayHasKey('pass', $render['add_to_wallet']['divided_body']);
+    $this->assertArrayHasKey('card', $render['add_to_wallet']['divided_body']);
+    $this->assertArrayHasKey('divider_1', $render['add_to_wallet']['divided_body']);
 
-        $unpaidRender = $section->build($unpaidApp, new FormState())->toRenderArray();
-        $this->assertArrayHasKey('pass', $unpaidRender['add_to_wallet']['divided_body']);
-        $this->assertArrayNotHasKey('card', $unpaidRender['add_to_wallet']['divided_body']);
-    }
+    $unpaidApp = $this->createMock(Application::class);
+    $unpaidApp->method('isPaid')->willReturn(FALSE);
+    $unpaidApp->method('getValue')->willReturnMap([
+      [ApplicationField::PassToken, 'PASS123'],
+    ]);
 
-    /**
-     * Tests build() with only Google Wallet enabled and only Apple Wallet enabled.
-     * @throws Exception
-     */
-    public function testBuildWithSingleWalletProviderEnabled(): void
-    {
-        $this->registerUrlGeneratorStub();
+    $unpaidRender = $section->build($unpaidApp, new FormState())->toRenderArray();
+    $this->assertArrayHasKey('pass', $unpaidRender['add_to_wallet']['divided_body']);
+    $this->assertArrayNotHasKey('card', $unpaidRender['add_to_wallet']['divided_body']);
+  }
 
-        $paidApp = $this->createMock(Application::class);
-        $paidApp->method('isPaid')->willReturn(true);
-        $paidApp->method('getValue')->willReturnMap([
-            [ApplicationField::PassToken, 'PASS123'],
-            [ApplicationField::ESNcardNumber, 'CARD456'],
-        ]);
+  /**
+   * Tests build() with only Google Wallet enabled and only Apple Wallet enabled.
+   * @throws Exception
+   */
+  public function testBuildWithSingleWalletProviderEnabled(): void {
+    $this->registerUrlGeneratorStub();
 
-        // Google only
-        $this->container->set('config.factory', $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'switch_google_wallet' => true,
-                'switch_apple_wallet' => false,
-                'pass_name' => 'ESN Pass',
-            ],
-        ]));
-        $googleOnly = WalletSection::create($this->container, [], 'wallet', self::PLUGIN_DEFINITION);
-        $googleOnly->setStringTranslation($this->container->get('string_translation'));
-        $googleRender = $googleOnly->build($paidApp, new FormState())->toRenderArray();
+    $paidApp = $this->createMock(Application::class);
+    $paidApp->method('isPaid')->willReturn(TRUE);
+    $paidApp->method('getValue')->willReturnMap([
+      [ApplicationField::PassToken, 'PASS123'],
+      [ApplicationField::ESNcardNumber, 'CARD456'],
+    ]);
 
-        $this->assertNotNull($googleRender['add_to_wallet']['divided_body']['pass']['#context']['google_url']);
-        $this->assertNull($googleRender['add_to_wallet']['divided_body']['pass']['#context']['apple_url']);
-        $this->assertNotNull($googleRender['add_to_wallet']['divided_body']['card']['#context']['google_url']);
-        $this->assertNull($googleRender['add_to_wallet']['divided_body']['card']['#context']['apple_url']);
+    // Google only
+    $this->container->set('config.factory', $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'switch_google_wallet' => TRUE,
+        'switch_apple_wallet' => FALSE,
+        'pass_name' => 'ESN Pass',
+      ],
+    ]));
+    $googleOnly = WalletSection::create($this->container, [], 'wallet', self::PLUGIN_DEFINITION);
+    $googleOnly->setStringTranslation($this->container->get('string_translation'));
+    $googleRender = $googleOnly->build($paidApp, new FormState())->toRenderArray();
 
-        // Apple only
-        $this->container->set('config.factory', $this->getConfigFactoryStub([
-            MembershipSettings::getConfigName() => [
-                'switch_google_wallet' => false,
-                'switch_apple_wallet' => true,
-                'pass_name' => 'ESN Pass',
-            ],
-        ]));
-        $appleOnly = WalletSection::create($this->container, [], 'wallet', self::PLUGIN_DEFINITION);
-        $appleOnly->setStringTranslation($this->container->get('string_translation'));
-        $appleRender = $appleOnly->build($paidApp, new FormState())->toRenderArray();
+    $this->assertNotNull($googleRender['add_to_wallet']['divided_body']['pass']['#context']['google_url']);
+    $this->assertNull($googleRender['add_to_wallet']['divided_body']['pass']['#context']['apple_url']);
+    $this->assertNotNull($googleRender['add_to_wallet']['divided_body']['card']['#context']['google_url']);
+    $this->assertNull($googleRender['add_to_wallet']['divided_body']['card']['#context']['apple_url']);
 
-        $this->assertNull($appleRender['add_to_wallet']['divided_body']['pass']['#context']['google_url']);
-        $this->assertNotNull($appleRender['add_to_wallet']['divided_body']['pass']['#context']['apple_url']);
-        $this->assertNull($appleRender['add_to_wallet']['divided_body']['card']['#context']['google_url']);
-        $this->assertNotNull($appleRender['add_to_wallet']['divided_body']['card']['#context']['apple_url']);
-    }
+    // Apple only
+    $this->container->set('config.factory', $this->getConfigFactoryStub([
+      MembershipSettings::getConfigName() => [
+        'switch_google_wallet' => FALSE,
+        'switch_apple_wallet' => TRUE,
+        'pass_name' => 'ESN Pass',
+      ],
+    ]));
+    $appleOnly = WalletSection::create($this->container, [], 'wallet', self::PLUGIN_DEFINITION);
+    $appleOnly->setStringTranslation($this->container->get('string_translation'));
+    $appleRender = $appleOnly->build($paidApp, new FormState())->toRenderArray();
 
-    private function registerUrlGeneratorStub(): void
-    {
-        $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
-        $urlGenerator->method('generateFromRoute')->willReturnCallback(
-            static fn(string $name, array $params) => 'https://esncy.org/' . $name . '/' . ($params['identifier'] ?? '')
-        );
-        $this->container->set('url_generator', $urlGenerator);
-    }
+    $this->assertNull($appleRender['add_to_wallet']['divided_body']['pass']['#context']['google_url']);
+    $this->assertNotNull($appleRender['add_to_wallet']['divided_body']['pass']['#context']['apple_url']);
+    $this->assertNull($appleRender['add_to_wallet']['divided_body']['card']['#context']['google_url']);
+    $this->assertNotNull($appleRender['add_to_wallet']['divided_body']['card']['#context']['apple_url']);
+  }
+
+  private function registerUrlGeneratorStub(): void {
+    $urlGenerator = $this->createMock(UrlGeneratorInterface::class);
+    $urlGenerator->method('generateFromRoute')->willReturnCallback(
+      static fn(string $name, array $params) => 'https://esncy.org/' . $name . '/' . ($params['identifier'] ?? ''),
+    );
+    $this->container->set('url_generator', $urlGenerator);
+  }
+
 }

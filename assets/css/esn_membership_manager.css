@@ -1,135 +1,135 @@
 .esn-membership-manager-form {
-    max-width: 800px;
-    margin: 0 auto;
+  max-width: 800px;
+  margin: 0 auto;
 }
 
 .esn-membership-manager-form fieldset {
-    border: 1px solid #e6e6e6;
-    border-radius: 8px;
-    background-color: #fafafa;
-    padding: 2rem;
-    margin-bottom: 2rem;
-    box-shadow: 0 2px 4px rgb(0 0 0 / 2%);
+  border: 1px solid #e6e6e6;
+  border-radius: 8px;
+  background-color: #fafafa;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 2%);
 }
 
 .esn-membership-manager-form fieldset legend {
-    font-family: sans-serif;
-    font-weight: 700;
-    font-size: 1.2rem;
-    color: #2e3192;
-    padding: 10px 0;
-    margin-bottom: 1rem;
+  font-family: sans-serif;
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: #2e3192;
+  padding: 10px 0;
+  margin-bottom: 1rem;
 }
 
 .esn-membership-manager-form .form-item {
-    margin-bottom: 0.5rem;
+  margin-bottom: 0.5rem;
 }
 
 .esn-membership-manager-form h2 {
-    margin-bottom: 1.5rem;
-    color: #2e3192;
+  margin-bottom: 1.5rem;
+  color: #2e3192;
 }
 
 .esn-membership-manager-form input[type="text"],
 .esn-membership-manager-form input[type="email"],
 .esn-membership-manager-form select,
 .esn-membership-manager-form input[type="date"] {
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    padding: 10px;
-    width: 100%;
-    box-sizing: border-box;
-    transition: border-color 0.3s ease;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  transition: border-color 0.3s ease;
 }
 
 .esn-membership-manager-form input:focus,
 .esn-membership-manager-form select:focus {
-    border-color: #2e3192;
-    outline: none;
+  border-color: #2e3192;
+  outline: none;
 }
 
 .esn-membership-manager-form .form-managed-file .form-item {
-    margin-bottom: 0.5rem;
+  margin-bottom: 0.5rem;
 }
 
 .esn-membership-manager-form .form-actions {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin: 2rem 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 2rem 0 0;
 }
 
 .esn-membership-manager-form .form-submit {
-    background-color: #2e3192;
-    border-color: #1b1d5a;
+  background-color: #2e3192;
+  border-color: #1b1d5a;
 }
 
 .esn-membership-manager-form .form-submit:hover {
-    background-color: #1b1d5a;
+  background-color: #1b1d5a;
 }
 
 .esn-membership-manager-form .powered-by-text {
-    display: inline-block;
-    width: 100%;
-    vertical-align: middle;
-    text-align: center;
-    font-size: 0.85rem;
-    margin-top: 1.5rem;
+  display: inline-block;
+  width: 100%;
+  vertical-align: middle;
+  text-align: center;
+  font-size: 0.85rem;
+  margin-top: 1.5rem;
 }
 
 .esn-membership-manager-form .powered-by-text a {
-    color: #888;
-    text-decoration: none;
+  color: #888;
+  text-decoration: none;
 }
 
 .esn-membership-manager-form .powered-by-text svg {
-    height: 16px;
-    vertical-align: sub;
+  height: 16px;
+  vertical-align: sub;
 }
 
 .verification-subtitle {
-    margin-top: 0;
-    margin-bottom: 1rem;
-    font-size: 1rem;
-    color: #555;
+  margin-top: 0;
+  margin-bottom: 1rem;
+  font-size: 1rem;
+  color: #555;
 }
 
 .online-verify-btn {
-    display: block !important;
-    width: 50%;
-    box-sizing: border-box;
-    margin: 0 auto 0.5rem;
-    font-size: 1rem;
+  display: block !important;
+  width: 50%;
+  box-sizing: border-box;
+  margin: 0 auto 0.5rem;
+  font-size: 1rem;
 }
 
 .verification-tos {
-    display: block;
-    width: 100%;
-    margin-top: 0.5rem;
-    text-align: center;
-    font-size: 0.8rem;
-    color: #666;
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #666;
 }
 
 .verification-divider {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    margin: 2rem 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  margin: 2rem 0;
 }
 
 .verification-divider::before,
 .verification-divider::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background-color: #ccc;
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: #ccc;
 }
 
 .verification-divider span {
-    padding: 0 10px;
-    font-weight: 700;
-    color: #888;
-    font-size: 0.9rem;
+  padding: 0 10px;
+  font-weight: 700;
+  color: #888;
+  font-size: 0.9rem;
 }

@@ -17,68 +17,67 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * @group esn_membership_manager
  * @noinspection PhpUnnecessaryFullyQualifiedNameInspection
  */
-class FileAccessControllerTest extends MembershipManagerTestCase
-{
-    public function testCreate(): void
-    {
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $loggerFactory = $this->getLoggerFactoryMock($logger);
+class FileAccessControllerTest extends MembershipManagerTestCase {
 
-        $container = $this->createMock(ContainerInterface::class);
-        $container->expects($this->once())
-            ->method('get')
-            ->with('logger.factory')
-            ->willReturn($loggerFactory);
+  public function testCreate(): void {
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $loggerFactory = $this->getLoggerFactoryMock($logger);
 
-        $controller = FileAccessController::create($container);
-        $this->assertInstanceOf(FileAccessController::class, $controller);
+    $container = $this->createMock(ContainerInterface::class);
+    $container->expects($this->once())
+      ->method('get')
+      ->with('logger.factory')
+      ->willReturn($loggerFactory);
+
+    $controller = FileAccessController::create($container);
+    $this->assertInstanceOf(FileAccessController::class, $controller);
+  }
+
+  public function testSchemeName(): void {
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $loggerFactory = $this->getLoggerFactoryMock($logger);
+
+    $controller = new FileAccessController($loggerFactory);
+    $this->assertEquals('membership', $controller->schemeName());
+  }
+
+  public function testStreamWrapper(): void {
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $loggerFactory = $this->getLoggerFactoryMock($logger);
+
+    $controller = new FileAccessController($loggerFactory);
+    $this->assertInstanceOf(MembershipStreamWrapper::class, $controller->streamWrapper());
+  }
+
+  public function testDownloadMembershipFileNotFoundThrowsNotFoundException(): void {
+    if (!defined('DRUPAL_ROOT')) {
+      define('DRUPAL_ROOT', dirname(__DIR__, 4));
     }
 
-    public function testSchemeName(): void
-    {
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $loggerFactory = $this->getLoggerFactoryMock($logger);
-
-        $controller = new FileAccessController($loggerFactory);
-        $this->assertEquals('membership', $controller->schemeName());
+    if (!in_array('membership', stream_get_wrappers(), TRUE)) {
+      stream_wrapper_register('membership', MembershipStreamWrapper::class);
+      $registered = TRUE;
+    }
+    else {
+      $registered = FALSE;
     }
 
-    public function testStreamWrapper(): void
-    {
-        $logger = $this->createMock(LoggerChannelInterface::class);
-        $loggerFactory = $this->getLoggerFactoryMock($logger);
+    try {
+      $logger = $this->createMock(LoggerChannelInterface::class);
+      $logger->expects($this->once())
+        ->method('warning');
+      $loggerFactory = $this->getLoggerFactoryMock($logger);
 
-        $controller = new FileAccessController($loggerFactory);
-        $this->assertInstanceOf(MembershipStreamWrapper::class, $controller->streamWrapper());
+      $controller = new FileAccessController($loggerFactory);
+
+      $this->expectException(NotFoundHttpException::class);
+      $controller->downloadMembershipFile('42', 'nonexistent.pdf');
     }
-
-    public function testDownloadMembershipFileNotFoundThrowsNotFoundException(): void
-    {
-        if (!defined('DRUPAL_ROOT')) {
-            define('DRUPAL_ROOT', dirname(__DIR__, 4));
-        }
-
-        if (!in_array('membership', stream_get_wrappers(), true)) {
-            stream_wrapper_register('membership', MembershipStreamWrapper::class);
-            $registered = true;
-        } else {
-            $registered = false;
-        }
-
-        try {
-            $logger = $this->createMock(LoggerChannelInterface::class);
-            $logger->expects($this->once())
-                ->method('warning');
-            $loggerFactory = $this->getLoggerFactoryMock($logger);
-
-            $controller = new FileAccessController($loggerFactory);
-
-            $this->expectException(NotFoundHttpException::class);
-            $controller->downloadMembershipFile('42', 'nonexistent.pdf');
-        } finally {
-            if ($registered && in_array('membership', stream_get_wrappers(), true)) {
-                stream_wrapper_unregister('membership');
-            }
-        }
+    finally {
+      if ($registered && in_array('membership', stream_get_wrappers(), TRUE)) {
+        stream_wrapper_unregister('membership');
+      }
     }
+  }
+
 }
